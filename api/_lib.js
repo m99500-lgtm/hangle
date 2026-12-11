@@ -1,0 +1,196 @@
+// Hangle 공용 모듈 — 저장소, 인증, 등급, 채점, 금액 계산
+// 파일 이름이 _ 로 시작하면 Vercel이 API 주소로 만들지 않습니다.
+const crypto = require('crypto');
+
+/* ---------------- 저장소 ---------------- */
+// Vercel에서는 Upstash Redis, 내 컴퓨터 테스트에서는 메모리 저장소를 씁니다.
+class MemoryStore {
+  constructor() { this.m = new Map(); }
+  _parse(v) { try { return JSON.parse(v); } catch { return v; } }
+  _str(v) { return typeof v === 'string' ? v : JSON.stringify(v); }
+  async get(k) { const v = this.m.get(k); return v === undefined ? null : this._parse(v); }
+  async set(k, v) { this.m.set(k, this._str(v)); return 'OK'; }
+  async del(k) { this.m.delete(k); return 1; }
+  _hash(k) { if (!(this.m.get(k) instanceof Map)) this.m.set(k, new Map()); return this.m.get(k); }
+  async hset(k, obj) { const h = this._hash(k); for (const [f, v] of Object.entries(obj)) h.set(f, this._str(v)); return 1; }
+  async hget(k, f) { const h = this.m.get(k); if (!(h instanceof Map)) return null; const v = h.get(f); return v === undefined ? null : this._parse(v); }
+  async hgetall(k) { const h = this.m.get(k); if (!(h instanceof Map) || !h.size) return null; const o = {}; for (const [f, v] of h) o[f] = this._parse(v); return o; }
+  async hdel(k, f) { const h = this.m.get(k); if (h instanceof Map) h.delete(f); return 1; }
+  async hincrby(k, f, n) { const h = this._hash(k); const v = Number(h.get(f) || 0) + n; h.set(f, String(v)); return v; }
+  _set(k) { if (!(this.m.get(k) instanceof Set)) this.m.set(k, new Set()); return this.m.get(k); }
+  async sadd(k, ...ms) { const s = this._set(k); ms.forEach(x => s.add(String(x))); return ms.length; }
+  async smembers(k) { const s = this.m.get(k); return s instanceof Set ? [...s] : []; }
+  async sismember(k, x) { const s = this.m.get(k); return s instanceof Set && s.has(String(x)) ? 1 : 0; }
+  async scard(k) { const s = this.m.get(k); return s instanceof Set ? s.size : 0; }
+  async incr(k) { const v = Number(this.m.get(k) || 0) + 1; this.m.set(k, String(v)); return v; }
+  async expire() { return 1; }
+}
+
+let _db = null;
+function db() {
+  if (_db) return _db;
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (url && token) {
+    const { Redis } = require('@upstash/redis');
+    _db = new Redis({ url, token });
+  } else {
+    if (!global.__hangleMem) global.__hangleMem = new MemoryStore();
+    _db = global.__hangleMem;
+  }
+  return _db;
+}
+
+/* ---------------- 요청/응답 도우미 ---------------- */
+function send(res, code, obj) {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(obj));
+}
+async function readBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return {}; } }
+    return req.body;
+  }
+  return new Promise(resolve => {
+    let s = '';
+    req.on('data', c => { s += c; if (s.length > 2e6) req.destroy(); });
+    req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+function query(req) {
+  if (req.query) return req.query;
+  const u = new URL(req.url, 'http://x');
+  return Object.fromEntries(u.searchParams.entries());
+}
+// 오류가 나도 앱이 멈추지 않도록 감싸는 함수
+function handler(fn) {
+  return async (req, res) => {
+    try { await fn(req, res); }
+    catch (e) { console.error(e); send(res, 500, { error: '서버 오류가 발생했어요. 잠시 후 다시 시도해 주세요.' }); }
+  };
+}
+
+/* ---------------- 인증 ---------------- */
+const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+
+async function verifyPiToken(token) {
+  const key = 'tok:' + sha(token);
+  const cached = await db().get(key);
+  if (cached && cached.uid) return cached;
+  const r = await fetch('https://api.minepi.com/v2/me', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) return null;
+  const me = await r.json();
+  if (!me || !me.uid) return null;
+  const u = { uid: String(me.uid), username: String(me.username || '') };
+  await db().set(key, u, { ex: 600 });
+  return u;
+}
+
+// 작업자 인증: Pi 로그인 토큰을 Pi 서버에 직접 확인합니다. (사칭 방지)
+async function requireUser(req) {
+  if (process.env.DEV_MODE === '1' && req.headers['x-dev-user']) {
+    let raw = String(req.headers['x-dev-user']);
+    try { raw = decodeURIComponent(raw); } catch {}
+    const n = raw.replace(/[^\w가-힣-]/g, '').slice(0, 30) || 'tester';
+    return { uid: 'dev_' + n, username: n };
+  }
+  const h = String(req.headers['authorization'] || '');
+  const t = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (!t) return null;
+  return verifyPiToken(t);
+}
+
+// 관리자 인증: Vercel 환경변수 ADMIN_KEY와 비교
+function isAdmin(req) {
+  const k = process.env.ADMIN_KEY || '';
+  const g = String(req.headers['x-admin-key'] || '');
+  if (k.length < 8 || g.length !== k.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(k), Buffer.from(g));
+}
+
+/* ---------------- 사용자 ---------------- */
+async function loadUser(auth) {
+  let u = await db().get('user:' + auth.uid);
+  if (!u) {
+    u = {
+      uid: auth.uid, username: auth.username, createdAt: Date.now(),
+      qualified: {}, answers: 0, goldTotal: 0, goldCorrect: 0, flags: 0, paused: false,
+    };
+    await db().sadd('users', auth.uid);
+    await db().set('user:' + auth.uid, u);
+  }
+  if (auth.username && u.username !== auth.username) u.username = auth.username;
+  return u;
+}
+const saveUser = u => db().set('user:' + u.uid, u);
+
+function accuracy(u) { return u.goldTotal ? u.goldCorrect / u.goldTotal : null; }
+function tierOf(u) {
+  const acc = accuracy(u) || 0;
+  if (u.answers >= 200 && u.goldTotal >= 20 && acc >= 0.92) return 'gold';
+  if (u.answers >= 50 && u.goldTotal >= 5 && acc >= 0.85) return 'silver';
+  return 'bronze';
+}
+const TIER_RANK = { bronze: 1, silver: 2, gold: 3 };
+const TIER_NAME = { bronze: '브론즈', silver: '실버', gold: '골드' };
+
+/* ---------------- 금액 (소수 오차 방지: 1 Pi = 10,000,000 단위) ---------------- */
+const UNIT = 1e7;
+const toUnits = pi => Math.round(Number(pi || 0) * UNIT);
+const fromUnits = u => Math.round(Number(u || 0)) / UNIT;
+async function credit(uid, rewardPi) {
+  const n = toUnits(rewardPi);
+  if (n > 0) await db().hincrby('earned', uid, n);
+}
+async function balanceOf(uid) {
+  const [e, p] = await Promise.all([db().hget('earned', uid), db().hget('paid', uid)]);
+  const earned = fromUnits(e), paid = fromUnits(p);
+  return { earned, paid, balance: fromUnits(toUnits(earned) - toUnits(paid)) };
+}
+
+/* ---------------- 채점 ---------------- */
+const UNSURE = '판단 불가';
+const norm = s => String(s || '').replace(/[\s.,!?~^·'"“”‘’]/g, '').toLowerCase();
+// 라벨형: 정확히 일치 / 변환형: 기준 답의 핵심어(슬래시로 구분) 중 하나라도 들어 있으면 정답
+function grade(project, answer, expected) {
+  if (project.type === 'label') return answer === expected;
+  const keys = String(expected).split('/').map(norm).filter(Boolean);
+  const a = norm(answer);
+  return keys.some(k => a.includes(k));
+}
+
+/* ---------------- 프로젝트 ---------------- */
+const newId = p => p + '_' + crypto.randomBytes(5).toString('hex');
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+
+async function getProject(pid) {
+  if (!/^p_[a-f0-9]{10}$/.test(String(pid || ''))) return null;
+  return db().get('project:' + pid);
+}
+async function listProjects() {
+  const ids = await db().smembers('projects');
+  const ps = await Promise.all(ids.map(id => db().get('project:' + id)));
+  return ps.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+}
+// 작업자에게 보여 줄 정보만 (의뢰사 이름, 정답은 숨김)
+function publicProject(p) {
+  return {
+    id: p.id, title: p.title, type: p.type, summary: p.summary || '',
+    instructions: p.instructions, examples: p.examples || [], labels: p.labels || [],
+    reward: p.reward, workerShare: p.workerShare ?? null, redundancy: p.redundancy,
+    minTier: p.minTier, minSeconds: p.minSeconds, dailyCap: p.dailyCap,
+    estSeconds: p.estSeconds || 30, status: p.status, version: p.version,
+    itemCount: (p.items || []).length, qualifyCount: (p.qualify || []).length,
+    payoutDays: p.payoutDays ?? 7,
+  };
+}
+
+module.exports = {
+  db, send, readBody, query, handler, requireUser, isAdmin,
+  loadUser, saveUser, accuracy, tierOf, TIER_RANK, TIER_NAME,
+  toUnits, fromUnits, credit, balanceOf, UNSURE, grade, norm,
+  newId, today, getProject, listProjects, publicProject,
+};

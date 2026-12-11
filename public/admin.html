@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hangle 관리자</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#2B1458">
+<style>.wrap{max-width:860px} h2{font-size:18px;margin:24px 0 10px} .kv{font-size:13px;color:var(--sub)} details>summary{cursor:pointer}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="logo"><img src="/mark.png" alt=""><b>Han<i>gle</i></b><span>관리자</span></div><a class="muted" href="/">작업자 화면 →</a></header>
+
+  <div class="card" id="keyBox">
+    <label class="f">관리자 키 (Vercel 환경변수 ADMIN_KEY)</label>
+    <div class="row"><input id="key" type="password" style="flex:1"><button class="btn" id="keyGo">들어가기</button></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="row"><button class="btn ghost small" id="reload">새로고침</button><button class="btn ghost small" id="seed">샘플 프로젝트 불러오기</button><span id="apBadge"></span></div>
+    <h2>프로젝트</h2><div id="projects"></div>
+    <div id="panel"></div>
+
+    <h2>새 프로젝트 등록</h2>
+    <div class="card" id="newForm">
+      <div class="grid2">
+        <div><label class="f">제목 (작업자에게 보임)</label><input name="title"></div>
+        <div><label class="f">의뢰 기업 (작업자에게 숨김)</label><input name="client"></div>
+      </div>
+      <label class="f">한 줄 소개</label><input name="summary">
+      <div class="grid2">
+        <div><label class="f">작업 종류</label><select name="type"><option value="label">속뜻 판정 (보기 고르기)</option><option value="convert">표준어 풀이 (글 쓰기)</option></select></div>
+        <div><label class="f">보기 (쉼표로 구분, 속뜻 판정만)</label><input name="labels" placeholder="진심 칭찬·감사, 비꼼·빈정, 불만·항의, 중립 정보"></div>
+      </div>
+      <label class="f">지침</label><textarea name="instructions" rows="5"></textarea>
+      <label class="f">예시 (한 줄에 하나: good 또는 bad 또는 ambiguous | 예문 | 설명)</label>
+      <textarea name="examples" rows="3" placeholder="good | 밥 뭇나? | → 밥 먹었니?"></textarea>
+      <div class="grid3">
+        <div><label class="f">건당 보상(π)</label><input name="reward" value="0.01"></div>
+        <div><label class="f">작업자 몫(%)</label><input name="workerShare" value="70"></div>
+        <div><label class="f">1항목당 작업자 수</label><input name="redundancy" value="3"></div>
+        <div><label class="f">최소 등급</label><select name="minTier"><option value="bronze">브론즈</option><option value="silver">실버</option><option value="gold">골드</option></select></div>
+        <div><label class="f">최소 작업 시간(초)</label><input name="minSeconds" value="3"></div>
+        <div><label class="f">1인 하루 한도</label><input name="dailyCap" value="100"></div>
+        <div><label class="f">예상 소요(초)</label><input name="estSeconds" value="20"></div>
+        <div><label class="f">지급 기한(일)</label><input name="payoutDays" value="7"></div>
+      </div>
+      <label class="f">작업 항목 (한 줄에 하나)</label><textarea name="items" rows="5"></textarea>
+      <label class="f">자격 테스트 문항 (한 줄에 하나: 문장 | 정답) — 3개 이상</label>
+      <textarea name="qualify" rows="4" placeholder="도서관은 매주 월요일 휴관합니다. | 중립 정보&#10;(표준어 풀이는 정답 자리에 핵심어를 / 로 구분: 밥 뭇나? | 먹었)"></textarea>
+      <label class="f">검증(골드) 문항 — 작업 중 몰래 섞임 (문장 | 정답)</label><textarea name="gold" rows="3"></textarea>
+      <button class="btn block" style="margin-top:14px" id="create">등록하기</button>
+    </div>
+
+    <h2>이의 신청</h2><div id="appeals"></div>
+    <h2>정산</h2><div id="balances"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/admin.js"></script>
+</body>
+</html>

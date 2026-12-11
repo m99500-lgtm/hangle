@@ -1,0 +1,27 @@
+// GET /api/projects — 진행 중인 프로젝트 목록 (+ 로그인했다면 내 상태)
+const L = require('./_lib');
+
+module.exports = L.handler(async (req, res) => {
+  const auth = await L.requireUser(req).catch(() => null);
+  const user = auth ? await L.loadUser(auth) : null;
+  const tier = user ? L.tierOf(user) : null;
+  const all = (await L.listProjects()).filter(p => p.status === 'active');
+
+  const out = await Promise.all(all.map(async p => {
+    const pub = L.publicProject(p);
+    const state = (await L.db().hgetall('state:' + p.id)) || {};
+    const done = Object.values(state).filter(s => s && s.status === 'done').length;
+    pub.progress = { done, total: pub.itemCount };
+    if (user) {
+      const mine = await L.db().smembers('done:' + p.id + ':' + user.uid);
+      const todayCount = Number(await L.db().get('day:' + user.uid + ':' + p.id + ':' + L.today()) || 0);
+      pub.me = {
+        qualified: !!(user.qualified || {})[p.id],
+        tierOk: L.TIER_RANK[tier] >= L.TIER_RANK[p.minTier || 'bronze'],
+        answered: mine.length, today: todayCount,
+      };
+    }
+    return pub;
+  }));
+  return L.send(res, 200, { projects: out });
+});
