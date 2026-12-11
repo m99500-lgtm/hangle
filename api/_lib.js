@@ -26,18 +26,43 @@ class MemoryStore {
   async expire() { return 1; }
 }
 
+// 모든 저장 이름 앞에 'hangle:'을 붙입니다.
+// → Daykeeper 등 다른 앱과 같은 Redis를 함께 써도 데이터가 섞이지 않아요.
+const PREFIX = process.env.KEY_PREFIX ?? 'hangle:';
+function withPrefix(raw) {
+  const p = k => PREFIX + k;
+  return {
+    get: k => raw.get(p(k)),
+    set: (k, v, o) => (o ? raw.set(p(k), v, o) : raw.set(p(k), v)),
+    del: k => raw.del(p(k)),
+    hset: (k, o) => raw.hset(p(k), o),
+    hget: (k, f) => raw.hget(p(k), f),
+    hgetall: k => raw.hgetall(p(k)),
+    hdel: (k, f) => raw.hdel(p(k), f),
+    hincrby: (k, f, n) => raw.hincrby(p(k), f, n),
+    sadd: (k, ...m) => raw.sadd(p(k), ...m),
+    smembers: k => raw.smembers(p(k)),
+    sismember: (k, m) => raw.sismember(p(k), m),
+    scard: k => raw.scard(p(k)),
+    incr: k => raw.incr(p(k)),
+    expire: (k, s) => raw.expire(p(k), s),
+  };
+}
+
 let _db = null;
 function db() {
   if (_db) return _db;
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  let raw;
   if (url && token) {
     const { Redis } = require('@upstash/redis');
-    _db = new Redis({ url, token });
+    raw = new Redis({ url, token });
   } else {
     if (!global.__hangleMem) global.__hangleMem = new MemoryStore();
-    _db = global.__hangleMem;
+    raw = global.__hangleMem;
   }
+  _db = withPrefix(raw);
   return _db;
 }
 
