@@ -5,6 +5,8 @@ const DEV = new URLSearchParams(location.search).get('dev'); // 테스트용: ?d
 const S = { token: null, user: null, tab: 'work', projects: [] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isTrial = p => !(Number(p.reward) > 0);
+const rewardChip = p => isTrial(p) ? '<span class="chip warn">체험용 · 무보상</span>' : `<span class="chip">건당 ${pi(p.reward)}</span>`;
 const pi = n => (Math.round(Number(n || 0) * 1e7) / 1e7).toLocaleString('ko-KR', { maximumFractionDigits: 7 }) + ' π';
 const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
 const TYPE_NAME = { label: '속뜻 판정', convert: '표준어 풀이' };
@@ -75,13 +77,13 @@ async function renderList() {
       <div class="between"><h3>${esc(p.title)}</h3></div>
       <div class="row" style="margin:6px 0 8px">
         <span class="chip accent">${TYPE_NAME[p.type]}</span>
-        <span class="chip">건당 ${pi(p.reward)}</span>
+        ${rewardChip(p)}
         <span class="chip">약 ${p.estSeconds}초</span>
         ${my}
       </div>
       <div class="muted">${esc(p.summary)}</div>
       <div class="bar"><i style="width:${prog}%"></i></div>
-      <div class="between muted"><span>완료 ${p.progress.done} / ${p.progress.total}</span>${p.workerShare != null ? `<span>의뢰 금액 중 작업자 몫 ${p.workerShare}%</span>` : ''}</div>
+      <div class="between muted"><span>완료 ${p.progress.done} / ${p.progress.total}</span>${p.workerShare != null && !isTrial(p) ? `<span>의뢰 금액 중 작업자 몫 ${p.workerShare}%</span>` : ''}</div>
       <button class="btn ghost block" style="margin-top:12px" data-open="${p.id}">지침 보고 시작하기</button>
     </div>`;
   }).join('');
@@ -105,7 +107,7 @@ function renderDetail(p) {
   view(`<button class="btn ghost small" id="back">← 목록</button>
     <div class="card" style="margin-top:12px">
       <h3>${esc(p.title)}</h3>
-      <div class="row" style="margin:6px 0 12px"><span class="chip accent">${TYPE_NAME[p.type]}</span><span class="chip">지침 v${p.version}</span><span class="chip">건당 ${pi(p.reward)}</span></div>
+      <div class="row" style="margin:6px 0 12px"><span class="chip accent">${TYPE_NAME[p.type]}</span><span class="chip">지침 v${p.version}</span>${rewardChip(p)}</div>${isTrial(p) ? '<div class="notice">체험용 프로젝트예요. Pi 보상은 없지만, 답한 기록과 정확도는 등급에 그대로 반영돼요. 실제 의뢰가 열리면 높은 등급부터 먼저 참여할 수 있어요.</div>' : ''}
       ${instructionsHtml(p)}
     </div>
     <div class="card">

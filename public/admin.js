@@ -54,7 +54,7 @@ async function loadProjects() {
     const todo = p.type === 'label' ? c.review : c.pending;
     return `<div class="card">
       <div class="between"><h3>${esc(p.title)}</h3><span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${STATUS[p.status]}</span></div>
-      <div class="kv">의뢰: ${esc(p.client || '—')} · ${p.type === 'label' ? '속뜻 판정' : '표준어 풀이'} · 지침 v${p.version} · 건당 ${p.reward} π · ${p.redundancy}명 교차</div>
+      <div class="kv">의뢰: ${esc(p.client || '—')} · ${p.type === 'label' ? '속뜻 판정' : '표준어 풀이'} · 지침 v${p.version} · ${Number(p.reward) > 0 ? '건당 ' + p.reward + ' π' : '체험용 · 무보상'} · ${p.redundancy}명 교차</div>
       <div class="kv">항목 ${c.items} (완료 ${c.done}${p.type === 'convert' ? `, 수집 완료 ${c.collected}` : ''}) · 답 ${c.answers} · 빠른 제출 제외 ${c.flagged} · 골드 ${c.gold} · 자격 문항 ${c.qualify}</div>
       <div class="row" style="margin-top:10px">
         <button class="btn small" data-act="review" data-id="${p.id}">검수 ${todo ? `(${todo})` : ''}</button>
