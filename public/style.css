@@ -69,3 +69,4 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 .langnote{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);color:#6B3F00;border-radius:12px;padding:10px 12px;font-size:13px;margin:2px 0 8px;line-height:1.45}
 .langnote span{display:block;color:#8A5200;margin-top:2px}
 .langnote button{margin-left:auto;background:none;border:0;font-size:20px;line-height:1;color:#8A5200;cursor:pointer;padding:0 2px}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;vertical-align:1px}
