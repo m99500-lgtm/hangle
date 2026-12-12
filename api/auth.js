@@ -8,7 +8,10 @@ module.exports = L.handler(async (req, res) => {
   const u = await L.loadUser(auth);
   await L.saveUser(u);
   const tier = L.tierOf(u);
+  const operator = L.isOperator(auth);
+  let inbox;
+  if (operator) inbox = Object.values((await L.db().hgetall('inq')) || {}).filter(x => x && x.status === 'new').length;
   return L.send(res, 200, {
-    user: { username: u.username, tier, tierName: L.TIER_NAME[tier], paused: !!u.paused },
+    user: { username: u.username, tier, tierName: L.TIER_NAME[tier], paused: !!u.paused, operator, inbox },
   });
 });

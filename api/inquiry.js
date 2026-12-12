@@ -35,5 +35,6 @@ module.exports = L.handler(async (req, res) => {
 
   const id = L.newId('q');
   await db.hset('inq', { [id]: { id, ...q, status: 'new', ts: Date.now() } });
+
   return L.send(res, 200, { ok: true });
 });

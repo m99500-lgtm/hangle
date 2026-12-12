@@ -136,6 +136,14 @@ function isAdmin(req) {
   return crypto.timingSafeEqual(Buffer.from(k), Buffer.from(g));
 }
 
+// 운영자(앱 안에서 의뢰 문의를 보는 사람): Pi 사용자 이름으로 확인
+// Vercel 환경변수 OPERATOR_USERNAMES (쉼표로 여러 명)로 바꿀 수 있어요.
+function isOperator(auth) {
+  if (!auth || !auth.username) return false;
+  const list = String(process.env.OPERATOR_USERNAMES || 'minkyeungsoon').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  return list.includes(String(auth.username).toLowerCase());
+}
+
 /* ---------------- 사용자 ---------------- */
 async function loadUser(auth) {
   let u = await db().get('user:' + auth.uid);
@@ -214,7 +222,7 @@ function publicProject(p) {
 }
 
 module.exports = {
-  db, send, readBody, query, handler, requireUser, isAdmin,
+  db, send, readBody, query, handler, requireUser, isAdmin, isOperator,
   loadUser, saveUser, accuracy, tierOf, TIER_RANK, TIER_NAME,
   toUnits, fromUnits, credit, balanceOf, UNSURE, grade, norm,
   newId, today, getProject, listProjects, publicProject,
