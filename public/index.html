@@ -18,6 +18,12 @@
     <div id="who"><button class="btn small" id="loginBtn">Pi 로그인</button></div>
   </header>
 
+  <div class="langnote" id="langNote">
+    <div><b>Korean speakers only.</b> Tasks require native-level Korean (nuance, dialects, slang).
+      <span>한국어를 모국어 수준으로 하는 분만 참여할 수 있어요.</span></div>
+    <button id="langNoteX" aria-label="Close">×</button>
+  </div>
+
   <nav class="tabs">
     <button data-tab="work" class="on">작업</button>
     <button data-tab="me">내 기록</button>
@@ -33,6 +39,10 @@
   </footer>
 </div>
 <div class="toast" id="toast"></div>
+<script>
+(function(){var n=document.getElementById('langNote');try{if(localStorage.getItem('hangleLangNote')==='x')n.remove();}catch(e){}
+document.getElementById('langNoteX')&&(document.getElementById('langNoteX').onclick=function(){n.remove();try{localStorage.setItem('hangleLangNote','x');}catch(e){}});})();
+</script>
 <script src="/app.js"></script>
 </body>
 </html>
