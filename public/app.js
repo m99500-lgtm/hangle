@@ -46,6 +46,43 @@ function renderWho() {
   const w = $('#who');
   if (!S.user) { w.innerHTML = '<button class="btn small" id="loginBtn">Pi 로그인</button>'; $('#loginBtn').onclick = () => login(); return; }
   w.innerHTML = `<span class="chip accent">${esc(TIER_NAME[S.user.tier])} · @${esc(S.user.username)}</span>`;
+  setupInboxTab();
+}
+
+/* ---------- 운영자 전용: 의뢰 문의함 ---------- */
+function setupInboxTab() {
+  const nav = $('nav.tabs');
+  let b = $('#inboxTab');
+  if (!S.user || !S.user.operator) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.id = 'inboxTab'; b.dataset.tab = 'inbox';
+    b.onclick = () => { document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b)); S.tab = 'inbox'; render(); };
+    nav.appendChild(b);
+  }
+  const n = S.user.inbox || 0;
+  b.innerHTML = '문의' + (n ? ` <span class="badge">${n}</span>` : '');
+  if (n && !S.inboxToasted) { S.inboxToasted = true; toast(`📩 새 의뢰 문의 ${n}건이 있어요.`); }
+}
+const QTYPE = { nuance: '속뜻·비꼼 판정', dialect: '사투리·신조어 풀이', evaluation: 'AI 답변 평가', other: '기타' };
+async function renderInbox() {
+  loading();
+  let d; try { d = await api('/api/inbox'); } catch (e) { return view(`<div class="notice">${esc(e.message)}</div>`); }
+  S.user.inbox = d.fresh; setupInboxTab();
+  view(`<div class="card"><h3>📩 의뢰 문의함</h3><p class="muted" style="margin:4px 0 0">의뢰처 페이지(clients.html)로 들어온 문의예요. 운영자에게만 보여요.</p></div>
+    ${d.inquiries.length ? d.inquiries.map(q => `<div class="card">
+      <div class="between"><b>${esc(q.name)}${q.company ? ' · ' + esc(q.company) : ''}</b>${q.status === 'new' ? '<span class="chip bad">새 문의</span>' : '<span class="chip ok">확인함</span>'}</div>
+      <div class="muted">${new Date(q.ts).toLocaleString('ko-KR')} · ${esc(QTYPE[q.type] || q.type)}${q.volume ? ' · ' + esc(q.volume) : ''} · ${q.lang === 'ko' ? '한국어' : '영어'}</div>
+      <div class="inst" style="margin:8px 0">${esc(q.message)}</div>
+      <div class="row"><span class="chip" style="user-select:all">${esc(q.email)}</span>
+        <button class="btn small ghost" data-copy="${esc(q.email)}">이메일 복사</button>
+        ${q.status === 'new' ? `<button class="btn small" data-done="${esc(q.id)}">확인했어요</button>` : `<button class="btn small ghost" data-undo="${esc(q.id)}">다시 새 문의로</button>`}</div>
+    </div>`).join('') : '<div class="card center muted">아직 들어온 문의가 없어요.</div>'}`);
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast('이메일 주소를 복사했어요.'); } catch { toast('주소를 길게 눌러 복사해 주세요.'); }
+  });
+  document.querySelectorAll('[data-done],[data-undo]').forEach(b => b.onclick = async () => {
+    try { await api('/api/inbox', { method: 'POST', body: { id: b.dataset.done || b.dataset.undo, status: b.dataset.done ? 'done' : 'new' } }); renderInbox(); } catch (e) { toast(e.message); }
+  });
 }
 
 /* ---------- 탭 ---------- */
@@ -53,7 +90,7 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
   S.tab = b.dataset.tab; render();
 });
-function render() { if (S.tab === 'work') return renderList(); if (S.tab === 'me') return renderMe(); return renderTrust(); }
+function render() { if (S.tab === 'work') return renderList(); if (S.tab === 'me') return renderMe(); if (S.tab === 'inbox') return renderInbox(); return renderTrust(); }
 const view = html => { $('#view').innerHTML = html; window.scrollTo(0, 0); };
 const loading = () => view('<p class="muted center" style="padding:40px 0">불러오는 중…</p>');
 
@@ -269,7 +306,7 @@ async function renderTrust() {
       <li>의뢰 기업에는 작업자를 익명으로만 전달해요.</li><li>작업 자료 속 개인정보는 보여 주기 전에 가려요.</li>
       <li>Pi 사용자 이름 외의 개인정보는 받지 않아요.</li></ul></div>
     <div class="card"><h3>🚨 사기 주의</h3><p class="muted" style="margin:6px 0 0">Hangle은 <b>패스프레이즈를 절대 묻지 않고</b>, 선입금도 요구하지 않아요. 'Hangle 작업으로 큰돈 벌기' 같은 홍보는 저희가 아니에요.</p></div>
-    <div class="card"><h3>🏢 의뢰하고 싶은 기업이라면</h3><p class="muted" style="margin:6px 0 0">한국어 감정·뉘앙스, 사투리·신조어 데이터가 필요하면 운영자에게 연락해 주세요. 샘플 10건 시범 작업 후 본 작업을 시작해요.</p></div>`);
+    <div class="card"><h3>🏢 의뢰하고 싶은 기업이라면</h3><p class="muted" style="margin:6px 0 0">한국어 감정·뉘앙스, 사투리·신조어 데이터가 필요하면 <a href="/clients.html">의뢰처 페이지</a>에서 견적을 문의해 주세요. 시범 작업으로 품질을 먼저 확인한 뒤 본 작업을 시작해요.</p></div>`);
 }
 
 /* ---------- 시작 ---------- */
