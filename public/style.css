@@ -66,3 +66,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 @media (max-width:420px){.grid3{gap:8px}.tile{padding:10px}.tile b{font-size:16px}.prompt{font-size:19px}}
 @media (max-width:420px){.logo span{display:none}}
+.langnote{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);color:#6B3F00;border-radius:12px;padding:10px 12px;font-size:13px;margin:2px 0 8px;line-height:1.45}
+.langnote span{display:block;color:#8A5200;margin-top:2px}
+.langnote button{margin-left:auto;background:none;border:0;font-size:20px;line-height:1;color:#8A5200;cursor:pointer;padding:0 2px}
