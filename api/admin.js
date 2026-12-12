@@ -239,6 +239,18 @@ module.exports = L.handler(async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
 
+    /* 의뢰 문의 */
+    case 'inquiries': {
+      const all = Object.values((await db.hgetall('inq')) || {}).filter(Boolean).sort((a, c) => c.ts - a.ts);
+      return L.send(res, 200, { inquiries: all.slice(0, 200), fresh: all.filter(x => x.status === 'new').length });
+    }
+    case 'inquiryDone': {
+      const q = await db.hget('inq', String(b.id || ''));
+      if (!q) return L.send(res, 404, { error: '문의를 찾지 못했어요.' });
+      await db.hset('inq', { [q.id]: { ...q, status: 'done', doneAt: Date.now() } });
+      return L.send(res, 200, { ok: true });
+    }
+
     default:
       return L.send(res, 400, { error: '알 수 없는 관리자 요청이에요.' });
   }

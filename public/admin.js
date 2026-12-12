@@ -29,7 +29,21 @@ if (KEY) enter();
 $('#reload').onclick = () => loadAll();
 $('#seed').onclick = async () => { try { const r = await A('seed'); toast('샘플 ' + r.made.length + '개를 만들었어요.'); loadAll(); } catch (e) { toast(e.message); } };
 
-async function loadAll() { await Promise.all([loadProjects(), loadAppeals(), loadBalances()]); }
+async function loadAll() { await Promise.all([loadProjects(), loadInquiries(), loadAppeals(), loadBalances()]); }
+
+/* ---------- 의뢰 문의 ---------- */
+const QTYPE = { nuance: '속뜻·비꼼 판정', dialect: '사투리·신조어 풀이', evaluation: 'AI 답변 평가', other: '기타' };
+async function loadInquiries() {
+  const d = await A('inquiries');
+  $('#inquiries').innerHTML = `<div class="card list">${d.inquiries.length ? d.inquiries.map(q => `<div class="it">
+      <div class="between"><b>${esc(q.name)}${q.company ? ' · ' + esc(q.company) : ''}</b>
+        ${q.status === 'new' ? `<button class="btn small" data-qd="${esc(q.id)}">답장 완료</button>` : '<span class="chip ok">답장 완료</span>'}</div>
+      <div class="kv">${new Date(q.ts).toLocaleString('ko-KR')} · <a href="mailto:${esc(q.email)}">${esc(q.email)}</a> · ${esc(QTYPE[q.type] || q.type)}${q.volume ? ' · 분량 ' + esc(q.volume) : ''} · ${q.lang === 'ko' ? '한국어' : '영어'}</div>
+      <div class="inst" style="margin-top:6px">${esc(q.message)}</div></div>`).join('') : '<p class="muted">아직 문의가 없어요.</p>'}</div>`;
+  document.querySelectorAll('[data-qd]').forEach(b => b.onclick = async () => {
+    try { await A('inquiryDone', { id: b.dataset.qd }); toast('답장 완료로 표시했어요.'); loadInquiries(); } catch (e) { toast(e.message); }
+  });
+}
 
 /* ---------- 프로젝트 ---------- */
 async function loadProjects() {

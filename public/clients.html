@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hangle for AI teams — human-verified Korean language data</title>
+<meta name="description" content="Korean nuance, sarcasm, dialect and slang data labeled by KYC-verified Pi Pioneers, cross-checked with hidden gold questions.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#2B1458">
+<style>
+.wrap{max-width:880px}
+.hero{background:var(--ink);color:#fff;border-radius:20px;padding:34px 26px;margin:8px 0 22px}
+.hero h1{font-size:30px;line-height:1.25;margin:0 0 12px;letter-spacing:-.5px;word-break:keep-all}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:0 0 20px;color:#DCD3EC;font-size:16px;word-break:keep-all}
+.hero .row .btn.ghost{background:transparent;color:#fff;border-color:#6E5A96}
+.status{display:inline-block;font-size:12px;background:rgba(255,164,18,.16);color:var(--accent);border-radius:999px;padding:4px 10px;margin-bottom:14px}
+h2{font-size:21px;margin:30px 0 12px;letter-spacing:-.3px}
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.svc .card{margin:0}
+.svc .ex{margin:10px 0 0;font-size:13px}
+.steps{counter-reset:s;display:grid;gap:10px}
+.steps .card{margin:0;padding-left:56px;position:relative}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:#8A5200;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.steps p,.svc p{margin:4px 0 0;color:var(--sub);font-size:14px;word-break:keep-all}
+.scroll{overflow-x:auto}
+code{font-size:12.5px;background:var(--bg);padding:1px 5px;border-radius:5px}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lang{display:flex;gap:4px}
+.lang button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--sub)}
+.lang button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+ul.plain{margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:14px}
+ul.plain li{margin:3px 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+[data-ko]{display:none}
+html[lang=ko] [data-ko]{display:revert} html[lang=ko] [data-en]{display:none}
+@media (max-width:720px){.svc{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.scroll th:nth-child(4),.scroll td:nth-child(4){display:none}.scroll td{word-break:keep-all}.hero{padding:26px 18px}.hero h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><img src="/mark.png" alt=""><b>Han<i>gle</i></b><span data-en>for AI teams</span><span data-ko>의뢰처 안내</span></div>
+    <div class="lang"><button data-l="en">EN</button><button data-l="ko">한국어</button></div>
+  </header>
+
+  <section class="hero">
+    <span class="status" data-en>Early access · pilot projects welcome</span>
+    <span class="status" data-ko>초기 운영 중 · 시범 프로젝트 환영</span>
+    <h1 data-en>Korean that AI still misreads, <em>checked by people who live in it.</em></h1>
+    <h1 data-ko>AI가 아직 헷갈리는 한국어, <em>한국어로 사는 사람들이 확인합니다.</em></h1>
+    <p data-en>Hangle labels Korean nuance, sarcasm, regional dialects and new slang with KYC-verified Pi Pioneers. Every item is judged by several people, and hidden gold questions keep the quality honest.</p>
+    <p data-ko>Hangle은 KYC 인증을 마친 파이오니어들이 한국어의 속뜻, 비꼼, 사투리, 신조어를 판정하는 서비스입니다. 한 항목을 여러 사람이 따로 판단하고, 몰래 섞인 검증 문항으로 품질을 지킵니다.</p>
+    <div class="row">
+      <a class="btn" href="#contact"><span data-en>Request a quote</span><span data-ko>견적 문의하기</span></a>
+      <a class="btn ghost" href="#sample"><span data-en>Download sample data</span><span data-ko>샘플 데이터 받기</span></a>
+    </div>
+  </section>
+
+  <h2 data-en>What we label</h2><h2 data-ko>할 수 있는 작업</h2>
+  <div class="svc">
+    <div class="card">
+      <h3 data-en>Intent &amp; sarcasm</h3><h3 data-ko>속뜻·비꼼 판정</h3>
+      <p data-en>Is it praise, sarcasm, a complaint or plain information? Labels you define, with "needs context" kept separate instead of forced.</p>
+      <p data-ko>칭찬인지, 비꼼인지, 불만인지, 그냥 정보인지 판정합니다. 보기는 의뢰처가 정하고, 맥락이 없어 알 수 없는 문장은 억지로 고르지 않고 따로 표시합니다.</p>
+      <div class="ex bad">"일찍도 일어나셨네. 해가 중천이다." <b>→ sarcasm</b></div>
+    </div>
+    <div class="card">
+      <h3 data-en>Dialect &amp; slang → standard</h3><h3 data-ko>사투리·신조어 풀이</h3>
+      <p data-en>Gyeongsang, Jeolla, Chungcheong and Jeju dialects and current internet slang, rewritten in standard Korean with the original tone kept.</p>
+      <p data-ko>경상·전라·충청·제주 사투리와 요즘 신조어를 원래 말투를 살려 표준어로 풀어 씁니다.</p>
+      <div class="ex good">"오메, 징하게 덥구먼." <b>→ 어머, 정말 지독하게 덥네.</b></div>
+    </div>
+    <div class="card">
+      <h3 data-en>Korean output review</h3><h3 data-ko>AI 한국어 답변 평가</h3>
+      <p data-en>Native speakers rate your model's Korean answers: natural or awkward, polite level right or wrong, meaning kept or lost.</p>
+      <p data-ko>여러분 모델의 한국어 답변이 자연스러운지, 존댓말 수준이 맞는지, 뜻이 제대로 전달되는지 한국어 화자가 평가합니다.</p>
+      <div class="ex ambiguous"><span data-en>Set up as a label project with your rubric.</span><span data-ko>평가 기준을 보기로 넣은 판정 프로젝트로 진행합니다.</span></div>
+    </div>
+  </div>
+
+  <h2 data-en>How quality is protected</h2><h2 data-ko>품질을 지키는 방법</h2>
+  <div class="steps">
+    <div class="card"><b data-en>Qualification test first</b><b data-ko>먼저 자격 시험</b>
+      <p data-en>Workers must pass a short test (80% or higher) for each project before they see real items. Three attempts per day.</p>
+      <p data-ko>작업자는 프로젝트마다 짧은 자격 시험을 80% 이상으로 통과해야 실제 항목을 볼 수 있습니다. 하루 세 번까지 시도할 수 있습니다.</p></div>
+    <div class="card"><b data-en>Several people per item</b><b data-ko>한 항목을 여러 명이 판단</b>
+      <p data-en>Each item is answered independently by 2–9 workers (you choose). It is final only when more than half agree; otherwise it goes to operator review.</p>
+      <p data-ko>항목마다 2~9명(의뢰처가 선택)이 서로 모르게 답합니다. 절반 넘게 같은 답이 나와야 확정되고, 아니면 운영자가 다시 검토합니다.</p></div>
+    <div class="card"><b data-en>Hidden gold questions</b><b data-ko>몰래 섞인 검증 문항</b>
+      <p data-en>About 12% of tasks are questions with known answers. Workers whose gold accuracy drops below 60% are paused automatically.</p>
+      <p data-ko>작업의 약 12%는 정답을 아는 검증 문항입니다. 검증 정답률이 60% 아래로 떨어진 작업자는 자동으로 작업이 멈춥니다.</p></div>
+    <div class="card"><b data-en>Too-fast answers removed</b><b data-ko>너무 빠른 답은 제외</b>
+      <p data-en>Answers submitted faster than a minimum reading time are flagged and left out of your results.</p>
+      <p data-ko>최소 읽기 시간보다 빨리 낸 답은 표시해 두고 결과에서 뺍니다.</p></div>
+    <div class="card"><b data-en>Tiers and versioned guidelines</b><b data-ko>등급제와 지침 버전 관리</b>
+      <p data-en>Bronze, silver and gold tiers are earned by volume and accuracy, so harder projects can require higher tiers. Every guideline change is versioned and recorded in the report.</p>
+      <p data-ko>작업량과 정확도에 따라 브론즈·실버·골드 등급이 올라가므로, 어려운 프로젝트는 높은 등급만 참여하게 할 수 있습니다. 지침을 고칠 때마다 버전이 기록되고 리포트에 남습니다.</p></div>
+  </div>
+
+  <div id="sample"></div><h2 data-en>Sample data</h2><h2 data-ko>샘플 데이터</h2>
+  <div class="card">
+    <p class="muted" data-en>These small files show exactly what you receive. They were prepared by the operator to demonstrate the format and are not production worker output.</p>
+    <p class="muted" data-ko>납품 형식을 그대로 보여 주는 작은 파일입니다. 형식을 보여 드리려고 운영자가 직접 만든 것이며, 실제 작업자가 낸 결과는 아닙니다.</p>
+    <div class="scroll"><table>
+      <tr><th>text</th><th>label</th><th>translation_en</th><th>rationale_en</th></tr>
+      <tr><td>이 가격에 이 양이면 사장님 남는 게 있으세요?</td><td>진심 칭찬·감사</td><td>At this price for this much food, are you even making a profit?</td><td>Rhetorical question used as a compliment.</td></tr>
+      <tr><td>아니 이 가격에 이 양이요? 사진이랑 너무 다르네요.</td><td>불만·항의</td><td>This much for this price? It looks nothing like the photo.</td><td>Same opening, opposite meaning.</td></tr>
+      <tr><td>그래, 네 말이 다 맞다.</td><td>판단 불가</td><td>Sure, you're right about everything.</td><td>Agreement or resignation; needs context.</td></tr>
+    </table></div>
+    <div class="dl">
+      <a class="btn small" href="/samples/hangle-sample-nuance.csv" download>Intent &amp; sarcasm · CSV</a>
+      <a class="btn small ghost" href="/samples/hangle-sample-nuance.jsonl" download>JSONL</a>
+      <a class="btn small" href="/samples/hangle-sample-dialect.csv" download>Dialect &amp; slang · CSV</a>
+      <a class="btn small ghost" href="/samples/hangle-sample-dialect.jsonl" download>JSONL</a>
+    </div>
+  </div>
+
+  <h2 data-en>What you receive</h2><h2 data-ko>받게 되는 것</h2>
+  <div class="card">
+    <ul class="plain" data-en>
+      <li><b>Results</b> for every item: final label or rewrite, vote counts, agreement rate, and whether it was decided by majority or by operator review.</li>
+      <li><b>Quality report</b>: items done, average agreement, gold checks and gold accuracy, answers excluded as too fast, number of contributors, guideline version.</li>
+      <li>CSV or JSON. Worker identities are never included.</li>
+    </ul>
+    <ul class="plain" data-ko>
+      <li><b>항목별 결과</b>: 최종 판정이나 풀이, 표 수, 합의율, 다수결로 정해졌는지 운영자 검토로 정해졌는지</li>
+      <li><b>품질 리포트</b>: 완료 항목 수, 평균 합의율, 검증 문항 수와 정답률, 너무 빨라 뺀 답 수, 참여 인원, 지침 버전</li>
+      <li>CSV 또는 JSON으로 드립니다. 작업자 신원은 절대 포함하지 않습니다.</li>
+    </ul>
+  </div>
+
+  <h2 data-en>Pricing &amp; payment</h2><h2 data-ko>가격과 결제</h2>
+  <div class="card">
+    <ul class="plain" data-en>
+      <li>Quoted per project, based on item difficulty, number of workers per item and volume.</li>
+      <li>Workers are paid in Pi. The reward per item is shown to workers before they start.</li>
+      <li>Pilot projects are welcome so you can check quality on your own data first.</li>
+    </ul>
+    <ul class="plain" data-ko>
+      <li>항목 난이도, 항목당 작업자 수, 분량에 따라 프로젝트마다 견적을 드립니다.</li>
+      <li>작업자 보상은 Pi로 지급하며, 항목당 보상은 작업 전에 작업자에게 먼저 보여 줍니다.</li>
+      <li>먼저 의뢰처 데이터로 품질을 확인할 수 있도록 시범 프로젝트를 환영합니다.</li>
+    </ul>
+  </div>
+
+  <h2 data-en>Your data</h2><h2 data-ko>의뢰 데이터 관리</h2>
+  <div class="card">
+    <ul class="plain" data-en>
+      <li>Names, phone numbers and other unnecessary personal data are removed or masked before workers see an item.</li>
+      <li>Workers are KYC-verified Pi Pioneers and agree not to copy or share task content.</li>
+      <li>Results belong to you. Task data is deleted on request after delivery.</li>
+    </ul>
+    <ul class="plain" data-ko>
+      <li>이름, 전화번호 같은 불필요한 개인정보는 작업자에게 보여 주기 전에 지우거나 가립니다.</li>
+      <li>작업자는 KYC 인증을 마친 파이오니어이며, 작업 내용을 복사하거나 공유하지 않기로 동의합니다.</li>
+      <li>결과물은 의뢰처 소유입니다. 납품 후 요청하시면 작업 데이터를 삭제합니다.</li>
+    </ul>
+  </div>
+
+  <div id="contact"></div><h2 data-en>Request a quote</h2><h2 data-ko>견적 문의</h2>
+  <div class="card" id="formCard">
+    <form id="inq" novalidate>
+      <div class="grid2">
+        <div><label class="f"><span data-en>Your name</span><span data-ko>이름</span></label><input name="name" required maxlength="80" autocomplete="name"></div>
+        <div><label class="f"><span data-en>Email</span><span data-ko>이메일</span></label><input name="email" type="email" required maxlength="200" autocomplete="email"></div>
+        <div><label class="f"><span data-en>Company or team (optional)</span><span data-ko>회사·팀 (선택)</span></label><input name="company" maxlength="120" autocomplete="organization"></div>
+        <div><label class="f"><span data-en>Task type</span><span data-ko>작업 종류</span></label>
+          <select name="type">
+            <option value="nuance">Intent &amp; sarcasm · 속뜻·비꼼</option>
+            <option value="dialect">Dialect &amp; slang · 사투리·신조어</option>
+            <option value="evaluation">Korean output review · AI 답변 평가</option>
+            <option value="other">Other · 기타</option>
+          </select></div>
+      </div>
+      <label class="f"><span data-en>Approximate volume (optional)</span><span data-ko>대략적인 분량 (선택)</span></label><input name="volume" maxlength="60" placeholder="e.g. 2,000 sentences">
+      <label class="f"><span data-en>What do you need?</span><span data-ko>어떤 작업이 필요하신가요?</span></label><textarea name="message" rows="5" required maxlength="2000"></textarea>
+      <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn block" style="margin-top:14px" type="submit"><span data-en>Send inquiry</span><span data-ko>문의 보내기</span></button>
+      <p class="muted center" style="margin-top:10px" data-en>We use your contact details only to reply to this inquiry.</p>
+      <p class="muted center" style="margin-top:10px" data-ko>보내 주신 연락처는 이 문의에 답하는 데만 씁니다.</p>
+    </form>
+  </div>
+
+  <footer>
+    <div><span data-en>Operated by</span><span data-ko>운영</span> 007로저 · X <a href="https://x.com/minkyeungsoon31" target="_blank" rel="noopener">@minkyeungsoon31</a></div>
+    <div><a href="/terms.html">Terms · 이용약관</a> · <a href="/privacy.html">Privacy · 개인정보처리방침</a></div>
+    <div style="margin-top:6px" data-en>Want to work as a labeler? Open <b>app7186.pinet.com</b> in the Pi Browser.</div>
+    <div style="margin-top:6px" data-ko>작업자로 참여하려면 Pi Browser에서 <b>app7186.pinet.com</b> 을 여세요.</div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var root = document.documentElement;
+  function setLang(l) {
+    root.lang = l;
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === l); });
+    try { localStorage.setItem('hangleLang', l); } catch (e) {}
+  }
+  var saved = null; try { saved = localStorage.getItem('hangleLang'); } catch (e) {}
+  var q = new URLSearchParams(location.search).get('lang');
+  setLang(q === 'ko' || q === 'en' ? q : saved || ((navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en'));
+  document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+
+  function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, 3200); }
+  var form = document.getElementById('inq');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ko = root.lang === 'ko';
+    var data = Object.fromEntries(new FormData(form)); data.lang = ko ? 'ko' : 'en';
+    var btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    fetch('/api/inquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(x.d.error || (ko ? '보내지 못했어요.' : 'Could not send.'));
+        document.getElementById('formCard').innerHTML = ko
+          ? '<h3>문의를 받았어요.</h3><p class="muted">적어 주신 이메일로 답장 드릴게요. 감사합니다.</p>'
+          : '<h3>Thank you, we received your inquiry.</h3><p class="muted">We will reply to the email you entered.</p>';
+      })
+      .catch(function (err) { toast(err.message); btn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+﻿id,text,label,label_en,translation_en,rationale_en,annotators,status
+nu_001,오늘 도시락 싸 줘서 고마워. 점심 진짜 든든했어.,진심 칭찬·감사,sincere praise / thanks,Thanks for packing my lunch today. It really kept me going.,Plain gratitude with a concrete reason; no ironic markers.,3,consensus
+nu_002,"와, 마감 한 시간 전에 자료 주시다니 여유가 넘치시네요.",비꼼·빈정,sarcasm,"Wow, sending the files an hour before the deadline—you must have plenty of time.",Praise word ('여유가 넘치시네요') contradicted by the situation (last-minute delivery).,3,consensus
+nu_003,세탁기 수리 기사님이 두 번이나 약속을 안 지키셨어요. 일정 다시 잡아 주세요.,불만·항의,complaint,The repair technician missed the appointment twice. Please reschedule.,Direct complaint with a request; no irony.,3,consensus
+nu_004,주민센터는 토요일 오전 9시부터 오후 1시까지 운영합니다.,중립 정보,neutral information,The community center is open Saturdays 9 a.m. to 1 p.m.,Factual notice only.,3,consensus
+nu_005,"역시 우리 동네 버스, 오늘도 20분 늦게 와 주시네요.",비꼼·빈정,sarcasm,As expected of our local bus—kindly arriving 20 minutes late again.,'역시' + honorific '와 주시네요' used ironically about a repeated failure.,3,consensus
+nu_006,발표 끝나고 질문 받아 주셔서 많이 배웠습니다.,진심 칭찬·감사,sincere praise / thanks,Thank you for taking questions after the talk—I learned a lot.,Sincere thanks; polite closing formula.,3,consensus
+nu_007,이 가격에 이 양이면 사장님 남는 게 있으세요?,진심 칭찬·감사,sincere praise / thanks,"At this price for this much food, are you even making a profit?",Rhetorical question used as a compliment on generous portions (common in Korean reviews).,3,consensus
+nu_008,아니 이 가격에 이 양이요? 사진이랑 너무 다르네요.,불만·항의,complaint,This much for this price? It looks nothing like the photo.,"Same opening pattern as the previous item, but followed by a mismatch complaint—context flips the meaning.",3,consensus
+nu_009,참 대단하십니다. 그 와중에 셀카를 찍으시다니.,비꼼·빈정,sarcasm,Truly impressive—taking selfies at a time like this.,'대단하십니다' with '그 와중에' signals disapproval.,3,consensus
+nu_010,다음 주부터 지하 주차장 바닥 도색 공사가 시작됩니다.,중립 정보,neutral information,Floor-painting work in the underground garage begins next week.,Announcement.,3,consensus
+nu_011,문의 남긴 지 2주째인데 자동 응답만 오네요.,불만·항의,complaint,It's been two weeks since I asked and I only get automated replies.,Elapsed time + '~만 오네요' expresses frustration.,3,consensus
+nu_012,너 오늘 옷 진짜 잘 어울린다.,진심 칭찬·감사,sincere praise / thanks,That outfit really suits you today.,Default reading is sincere; no contrary context.,3,consensus
+nu_013,"잘 한다, 잘 해.",판단 불가,cannot judge (needs context),"Well done, well done.",Can be encouragement or a sarcastic rebuke; tone and context are missing.,3,needs_context
+nu_014,친절하게도 문 앞에 쓰레기를 두고 가셨네요.,비꼼·빈정,sarcasm,How kind of you to leave your trash at my door.,'친절하게도' frames an inconsiderate act.,3,consensus
+nu_015,덕분에 길 안 잃고 잘 찾아왔어요!,진심 칭찬·감사,sincere praise / thanks,Thanks to you I found the way without getting lost!,'덕분에' + positive outcome.,3,consensus
+nu_016,배터리 교체 비용은 매장에서 확인하실 수 있습니다.,중립 정보,neutral information,You can check the battery replacement cost at the store.,Informational.,3,consensus
+nu_017,"세 번째 같은 설명을 드리는데요, 이번엔 꼭 기록해 주세요.",불만·항의,complaint,This is the third time I'm explaining this—please write it down this time.,Repetition count + firm request.,3,consensus
+nu_018,일찍도 일어나셨네. 해가 중천이다.,비꼼·빈정,sarcasm,"Up bright and early, I see. The sun's already overhead.",'일찍도' (ironic emphasis particle) + late time.,3,consensus
+nu_019,우리 아들 이번에 받아쓰기 다 맞았대요. 기특하죠?,진심 칭찬·감사,sincere praise / thanks,My son got everything right on his spelling test. Isn't he sweet?,"Proud, sincere praise.",3,consensus
+nu_020,"그래, 네 말이 다 맞다.",판단 불가,cannot judge (needs context),"Sure, you're right about everything.",Could be agreement or dismissive resignation; context needed.,3,needs_context

@@ -1,0 +1,13 @@
+{"_meta": {"dataset": "Hangle sample — dialect & slang to standard Korean", "note": "Illustrative sample prepared by the Hangle operator to show the delivery format. Not production worker output."}}
+{"id": "di_001", "source": "니 밥 묵었나?", "standard_ko": "너 밥 먹었니?", "translation_en": "Did you eat?", "note_en": "Gyeongsang dialect: 묵다 = 먹다.", "annotators": 2, "status": "consensus"}
+{"id": "di_002", "source": "오메, 징하게 덥구먼.", "standard_ko": "어머, 정말 지독하게 덥네.", "translation_en": "Oh my, it's terribly hot.", "note_en": "Jeolla dialect: 오메 (exclamation), 징하게 (extremely).", "annotators": 2, "status": "consensus"}
+{"id": "di_003", "source": "어서 옵서.", "standard_ko": "어서 오세요.", "translation_en": "Welcome.", "note_en": "Jeju dialect, polite form.", "annotators": 2, "status": "consensus"}
+{"id": "di_004", "source": "뭐라카노?", "standard_ko": "뭐라고 하는 거야?", "translation_en": "What are you saying?", "note_en": "Gyeongsang dialect.", "annotators": 2, "status": "consensus"}
+{"id": "di_005", "source": "거기 가믄 안 되유.", "standard_ko": "거기 가면 안 돼요.", "translation_en": "You shouldn't go there.", "note_en": "Chungcheong dialect ending -유.", "annotators": 2, "status": "consensus"}
+{"id": "di_006", "source": "내 오늘 억수로 바쁘다.", "standard_ko": "나 오늘 엄청 바빠.", "translation_en": "I'm really busy today.", "note_en": "Gyeongsang: 억수로 = very.", "annotators": 2, "status": "consensus"}
+{"id": "di_007", "source": "이 영화 개꿀잼이다.", "standard_ko": "이 영화 정말 재미있다.", "translation_en": "This movie is super fun.", "note_en": "Slang intensifier 개- + 꿀잼.", "annotators": 2, "status": "consensus"}
+{"id": "di_008", "source": "오늘 퇴근하고 혼코노 갈 거야.", "standard_ko": "오늘 퇴근하고 혼자 코인노래방에 갈 거야.", "translation_en": "I'm going to a coin karaoke alone after work.", "note_en": "Abbreviation: 혼자 코인 노래방.", "annotators": 2, "status": "consensus"}
+{"id": "di_009", "source": "그 사람 완전 내 최애야.", "standard_ko": "그 사람은 내가 가장 좋아하는 사람이야.", "translation_en": "That person is my absolute favorite.", "note_en": "최애 = 최고로 애정하는.", "annotators": 2, "status": "consensus"}
+{"id": "di_010", "source": "이번 주말엔 집콕할래.", "standard_ko": "이번 주말에는 집에만 있을래.", "translation_en": "I'll stay home this weekend.", "note_en": "집콕 = 집에 콕 박혀 있기.", "annotators": 2, "status": "consensus"}
+{"id": "di_011", "source": "그거 완전 국룰 아니냐?", "standard_ko": "그건 누구나 당연히 따르는 규칙 아니야?", "translation_en": "Isn't that a universal rule?", "note_en": "국룰 = 국민 룰.", "annotators": 2, "status": "consensus"}
+{"id": "di_012", "source": "저 사람 좀 TMI다.", "standard_ko": "저 사람은 필요 이상으로 자기 얘기를 많이 한다.", "translation_en": "That person overshares.", "note_en": "TMI = too much information.", "annotators": 2, "status": "consensus"}
