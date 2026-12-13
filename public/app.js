@@ -103,6 +103,7 @@ async function renderList() {
     <h3>검증된 한국어 감각이 AI를 바꿔요</h3>
     <p class="muted" style="margin:6px 0 0">① 지침 읽기 → ② 자격 테스트 통과 → ③ 작업 → ④ 검수 후 Pi 보상.<br>
     AI가 자주 틀리는 <b>한국어 속뜻·사투리·신조어</b>를 사람의 눈으로 바로잡아요.</p>
+    <p class="muted" style="margin:8px 0 0">실제 기업 의뢰는 보통 <b>실버 등급부터</b> 열려요. <a href="#" id="seeRules">참여 기준 보기 →</a></p>
     ${S.user ? '' : '<button class="btn block" style="margin-top:12px" id="introLogin">Pi로 시작하기</button>'}
   </div>`;
   const cards = d.projects.map(p => {
@@ -113,6 +114,7 @@ async function renderList() {
     return `<div class="card">
       <div class="between"><h3>${esc(p.title)}</h3></div>
       <div class="row" style="margin:6px 0 8px">
+        ${p.inviteOnly ? '<span class="chip ok">🎟 초대됨</span>' : ''}
         <span class="chip accent">${TYPE_NAME[p.type]}</span>
         ${rewardChip(p)}
         <span class="chip">약 ${p.estSeconds}초</span>
@@ -126,6 +128,7 @@ async function renderList() {
   }).join('');
   view(intro + (cards || '<div class="card muted center">지금 진행 중인 의뢰가 없어요. 곧 새 의뢰로 찾아올게요!</div>'));
   const il = $('#introLogin'); if (il) il.onclick = () => login();
+  const sr = $('#seeRules'); if (sr) sr.onclick = e => { e.preventDefault(); const t = document.querySelector('nav.tabs button[data-tab="trust"]'); if (t) t.click(); };
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => renderDetail(S.projects.find(p => p.id === b.dataset.open)));
 }
 
@@ -144,7 +147,7 @@ function renderDetail(p) {
   view(`<button class="btn ghost small" id="back">← 목록</button>
     <div class="card" style="margin-top:12px">
       <h3>${esc(p.title)}</h3>
-      <div class="row" style="margin:6px 0 12px"><span class="chip accent">${TYPE_NAME[p.type]}</span><span class="chip">지침 v${p.version}</span>${rewardChip(p)}</div>${isTrial(p) ? '<div class="notice">체험용 프로젝트예요. Pi 보상은 없지만, 답한 기록과 정확도는 등급에 그대로 반영돼요. 실제 의뢰가 열리면 높은 등급부터 먼저 참여할 수 있어요.</div>' : ''}
+      <div class="row" style="margin:6px 0 12px"><span class="chip accent">${TYPE_NAME[p.type]}</span><span class="chip">지침 v${p.version}</span>${rewardChip(p)}${p.inviteOnly ? '<span class="chip ok">🎟 초대됨</span>' : ''}</div>${isTrial(p) ? '<div class="notice">체험용 프로젝트예요. Pi 보상은 없지만, 답한 기록과 정확도는 등급에 그대로 반영돼요. 실제 의뢰가 열리면 높은 등급부터 먼저 참여할 수 있어요.</div>' : ''}
       ${instructionsHtml(p)}
     </div>
     <div class="card">
@@ -296,6 +299,18 @@ async function renderTrust() {
       <div class="tile"><small>지급한 Pi</small><b>${s.totalPaid != null ? pi(s.totalPaid) : '—'}</b></div>
     </div>
     <p class="muted" style="margin:8px 2px 14px">숫자는 실제 기록에서 바로 계산해요. 꾸미지 않아요.</p>
+    <div class="card" id="joinRules"><h3>🎟 실제 의뢰 참여 안내</h3>
+      <p class="muted" style="margin:6px 0 8px">기업 의뢰가 열리면 아래 기준으로 참여자를 정해요. 기준은 미리 공개하고 그대로 지켜요.</p>
+      <ul class="muted" style="padding-left:18px;margin:0">
+        <li>프로젝트마다 최소 등급이 정해져요. 보통 <b>실버 이상</b>이에요.</li>
+        <li><b>실버</b>: 답 50개 이상, 검증 정확도 85% 이상<br><b>골드</b>: 답 200개 이상, 검증 정확도 92% 이상</li>
+        <li>의뢰에 맞는 자격 테스트를 새로 통과해야 해요.</li>
+        <li>소수 정예 의뢰는 운영자가 등급과 정확도를 보고 초대해요. 초대된 분에게만 그 프로젝트가 보이고, <b>🎟 초대됨</b> 표시가 붙어요. 명단은 공개하지 않아요.</li>
+        <li>등급은 <b>체험용 프로젝트</b>로도 쌓을 수 있어요.</li>
+      </ul>
+      ${s.inviteProjects ? `<p class="muted" style="margin:10px 0 0">지금 초대 전용 의뢰 ${s.inviteProjects}개 · 초대된 분 ${s.invitedPeople}명</p>` : ''}
+      <div class="notice" style="margin-top:10px">Hangle은 초대나 등급을 대가로 Pi를 요구하지 않아요. "초대 명단에 넣어 줄게" 같은 연락은 모두 사기예요.</div>
+    </div>
     <div class="card"><h3>🧭 품질 원칙</h3><ul class="muted" style="padding-left:18px;margin:8px 0 0">
       <li>모든 항목은 여러 사람이 따로 판단해요.</li><li>정답을 아는 검증 문항으로 정확도를 계속 확인해요.</li>
       <li>너무 빠른 제출은 결과에서 빼요.</li><li>의뢰 기업에는 합의율·검증 정확도가 담긴 품질 리포트를 함께 드려요.</li></ul></div>
