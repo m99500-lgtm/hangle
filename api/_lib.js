@@ -144,6 +144,18 @@ function isOperator(auth) {
   return list.includes(String(auth.username).toLowerCase());
 }
 
+// 초대 전용 프로젝트: 초대 명단(사용자 이름)에 있거나 운영자만 볼 수 있어요.
+const normUser = s => String(s || '').trim().replace(/^@/, '').toLowerCase();
+function parseInvite(v) {
+  const arr = Array.isArray(v) ? v : String(v || '').split(/[\s,]+/);
+  return [...new Set(arr.map(normUser).filter(x => /^[a-z0-9_.-]{1,40}$/.test(x)))].slice(0, 500);
+}
+function isInvited(p, auth) {
+  if (!p || !p.inviteOnly) return true;
+  if (isOperator(auth)) return true;
+  return !!(auth && (p.invite || []).includes(normUser(auth.username)));
+}
+
 /* ---------------- 사용자 ---------------- */
 async function loadUser(auth) {
   let u = await db().get('user:' + auth.uid);
@@ -217,12 +229,12 @@ function publicProject(p) {
     minTier: p.minTier, minSeconds: p.minSeconds, dailyCap: p.dailyCap,
     estSeconds: p.estSeconds || 30, status: p.status, version: p.version,
     itemCount: (p.items || []).length, qualifyCount: (p.qualify || []).length,
-    payoutDays: p.payoutDays ?? 7,
+    payoutDays: p.payoutDays ?? 7, inviteOnly: !!p.inviteOnly,
   };
 }
 
 module.exports = {
-  db, send, readBody, query, handler, requireUser, isAdmin, isOperator,
+  db, send, readBody, query, handler, requireUser, isAdmin, isOperator, parseInvite, isInvited,
   loadUser, saveUser, accuracy, tierOf, TIER_RANK, TIER_NAME,
   toUnits, fromUnits, credit, balanceOf, UNSURE, grade, norm,
   newId, today, getProject, listProjects, publicProject,
