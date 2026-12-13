@@ -7,8 +7,9 @@ const GOLD_RATE = 0.12;       // 작업 중 몰래 섞는 검증 문항 비율
 const PAUSE_MIN_GOLD = 5;     // 검증 문항 5개 이상 푼 뒤
 const PAUSE_ACC = 0.6;        // 정확도가 60% 미만이면 작업 일시 제한
 
-async function gate(p, u) {
+async function gate(p, u, auth) {
   if (!p || p.status !== 'active') return '진행 중인 프로젝트가 아니에요.';
+  if (!L.isInvited(p, auth)) return '초대받은 분만 참여할 수 있는 프로젝트예요.';
   if (u.paused) return '최근 정확도가 낮아 작업이 잠시 멈췄어요. 자격 테스트를 다시 통과하면 풀려요.';
   if (!(u.qualified || {})[p.id]) return '자격 테스트를 먼저 통과해 주세요.';
   if (L.TIER_RANK[L.tierOf(u)] < L.TIER_RANK[p.minTier || 'bronze']) return `이 프로젝트는 ${L.TIER_NAME[p.minTier]} 등급부터 참여할 수 있어요.`;
@@ -25,7 +26,7 @@ module.exports = L.handler(async (req, res) => {
   /* ---------- 작업 받기 ---------- */
   if (req.method === 'GET') {
     const p = await L.getProject(L.query(req).pid);
-    const why = await gate(p, u);
+    const why = await gate(p, u, auth);
     if (why) return L.send(res, 403, { error: why });
     const todayCount = Number(await L.db().get(dayKey(u, p)) || 0);
     if (todayCount >= p.dailyCap) return L.send(res, 200, { empty: true, reason: `오늘 이 프로젝트의 1인 할당량(${p.dailyCap}건)을 채웠어요. 내일 또 만나요!` });
@@ -59,7 +60,7 @@ module.exports = L.handler(async (req, res) => {
   if (req.method !== 'POST') return L.send(res, 405, { error: '허용되지 않는 요청이에요.' });
   const body = await L.readBody(req);
   const p = await L.getProject(body.pid);
-  const why = await gate(p, u);
+  const why = await gate(p, u, auth);
   if (why) return L.send(res, 403, { error: why });
 
   const issueKey = 'issue:' + u.uid + ':' + p.id;
