@@ -53,7 +53,7 @@ async function loadProjects() {
     const c = p.counts;
     const todo = p.type === 'label' ? c.review : c.pending;
     return `<div class="card">
-      <div class="between"><h3>${esc(p.title)}</h3><span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${STATUS[p.status]}</span></div>
+      <div class="between"><h3>${esc(p.title)}</h3><span class="row">${p.inviteOnly ? `<span class="chip accent">🎟 초대 전용 · ${(p.invite || []).length}명</span>` : ''}${p.minTier && p.minTier !== 'bronze' ? `<span class="chip">${{ silver: '실버', gold: '골드' }[p.minTier]} 이상</span>` : ''}<span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${STATUS[p.status]}</span></span></div>
       <div class="kv">의뢰: ${esc(p.client || '—')} · ${p.type === 'label' ? '속뜻 판정' : '표준어 풀이'} · 지침 v${p.version} · ${Number(p.reward) > 0 ? '건당 ' + p.reward + ' π' : '체험용 · 무보상'} · ${p.redundancy}명 교차</div>
       <div class="kv">항목 ${c.items} (완료 ${c.done}${p.type === 'convert' ? `, 수집 완료 ${c.collected}` : ''}) · 답 ${c.answers} · 빠른 제출 제외 ${c.flagged} · 골드 ${c.gold} · 자격 문항 ${c.qualify}</div>
       <div class="row" style="margin-top:10px">
@@ -122,13 +122,17 @@ function openEdit(id) {
       <div><label class="f">작업자 몫(%)</label><input id="eShare" value="${p.workerShare ?? ''}"></div>
       <div><label class="f">1인 하루 한도</label><input id="eCap" value="${p.dailyCap}"></div>
       <div><label class="f">최소 작업 시간(초)</label><input id="eMin" value="${p.minSeconds}"></div>
+      <div><label class="f">최소 등급</label><select id="eTier">${['bronze', 'silver', 'gold'].map(t => `<option value="${t}"${p.minTier === t ? ' selected' : ''}>${{ bronze: '브론즈', silver: '실버', gold: '골드' }[t]}</option>`).join('')}</select></div>
     </div>
+    <label class="f"><input type="checkbox" id="eInvOnly" style="width:auto;margin-right:6px"${p.inviteOnly ? ' checked' : ''}>초대 전용 (명단에 있는 사람만 보고 참여)</label>
+    <label class="f">초대 명단 (Pi 사용자 이름, 쉼표나 줄바꿈 · 지금 ${(p.invite || []).length}명)</label>
+    <textarea id="eInv" rows="3">${esc((p.invite || []).join(', '))}</textarea>
     <label class="f">작업 항목 추가 (한 줄에 하나)</label><textarea id="eAdd" rows="3"></textarea>
     <button class="btn block" style="margin-top:12px" id="eSave">저장</button></div>`;
   $('#closePanel').onclick = () => { $('#panel').innerHTML = ''; };
   $('#eSave').onclick = async () => {
     try {
-      const r = await A('update', { id, instructions: $('#eInst').value, reward: $('#eReward').value, workerShare: $('#eShare').value, dailyCap: $('#eCap').value, minSeconds: $('#eMin').value, addItems: $('#eAdd').value });
+      const r = await A('update', { id, instructions: $('#eInst').value, reward: $('#eReward').value, workerShare: $('#eShare').value, dailyCap: $('#eCap').value, minSeconds: $('#eMin').value, minTier: $('#eTier').value, inviteOnly: $('#eInvOnly').checked, invite: $('#eInv').value, addItems: $('#eAdd').value });
       toast('저장했어요 (지침 v' + r.version + ')'); $('#panel').innerHTML = ''; loadProjects();
     } catch (e) { toast(e.message); }
   };
@@ -137,7 +141,7 @@ function openEdit(id) {
 
 /* ---------- 새 프로젝트 ---------- */
 $('#create').onclick = async () => {
-  const f = {}; document.querySelectorAll('#newForm [name]').forEach(el => { f[el.name] = el.value; });
+  const f = {}; document.querySelectorAll('#newForm [name]').forEach(el => { f[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
   try { await A('create', f); toast('등록했어요!'); document.querySelectorAll('#newForm textarea, #newForm input[name=title], #newForm input[name=client], #newForm input[name=summary]').forEach(el => { el.value = ''; }); loadProjects(); }
   catch (e) { toast(e.message); }
 };
