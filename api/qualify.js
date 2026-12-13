@@ -9,7 +9,7 @@ module.exports = L.handler(async (req, res) => {
   const q = L.query(req);
   const body = req.method === 'POST' ? await L.readBody(req) : {};
   const p = await L.getProject(q.pid || body.pid);
-  if (!p || p.status !== 'active') return L.send(res, 404, { error: '진행 중인 프로젝트가 아니에요.' });
+  if (!p || p.status !== 'active' || !L.isInvited(p, auth)) return L.send(res, 404, { error: '진행 중인 프로젝트가 아니에요.' });
   const qs = p.qualify || [];
   if (!qs.length) return L.send(res, 400, { error: '이 프로젝트는 아직 자격 테스트가 준비되지 않았어요.' });
 
