@@ -27,7 +27,7 @@ async function enter() {
 $('#keyGo').onclick = () => { KEY = $('#key').value.trim(); enter(); };
 if (KEY) enter();
 $('#reload').onclick = () => loadAll();
-$('#seed').onclick = async () => { try { const r = await A('seed'); toast('샘플 ' + r.made.length + '개를 만들었어요.'); loadAll(); } catch (e) { toast(e.message); } };
+$('#seed').onclick = async () => { try { const r = await A('seed'); toast(r.made.length ? '새 샘플 ' + r.made.length + '개를 만들었어요.' : '이미 모든 샘플이 있어요.'); loadAll(); } catch (e) { toast(e.message); } };
 
 async function loadAll() { await Promise.all([loadProjects(), loadInquiries(), loadAppeals(), loadBalances()]); }
 
