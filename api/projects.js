@@ -5,7 +5,7 @@ module.exports = L.handler(async (req, res) => {
   const auth = await L.requireUser(req).catch(() => null);
   const user = auth ? await L.loadUser(auth) : null;
   const tier = user ? L.tierOf(user) : null;
-  const all = (await L.listProjects()).filter(p => p.status === 'active');
+  const all = (await L.listProjects()).filter(p => p.status === 'active' && L.isInvited(p, auth));
 
   const out = await Promise.all(all.map(async p => {
     const pub = L.publicProject(p);
