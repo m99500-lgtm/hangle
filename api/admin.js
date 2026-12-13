@@ -67,7 +67,9 @@ module.exports = L.handler(async (req, res) => {
     /* 샘플 프로젝트 만들기 */
     case 'seed': {
       const made = [];
+      const have = new Set((await L.listProjects()).map(x => x.title));
       for (const s of SAMPLES) {
+        if (have.has(s.title)) continue;
         const p = buildProject(s);
         p.id = L.newId('p'); p.createdAt = Date.now() - made.length; p.status = 'active'; p.version = 1; p.versions = [];
         p.items = s.items.map(text => ({ id: L.newId('i'), text }));
