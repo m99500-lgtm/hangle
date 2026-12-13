@@ -32,6 +32,8 @@ function buildProject(b, old) {
     dailyCap: num(b.dailyCap, 100, 1, 5000),
     estSeconds: num(b.estSeconds, 30, 5, 3600),
     payoutDays: num(b.payoutDays, 7, 1, 60),
+    inviteOnly: b.inviteOnly === true || b.inviteOnly === 'true' || b.inviteOnly === 'on',
+    invite: L.parseInvite(b.invite),
   };
   return p;
 }
