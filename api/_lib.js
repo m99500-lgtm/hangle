@@ -156,6 +156,42 @@ function isInvited(p, auth) {
   return !!(auth && (p.invite || []).includes(normUser(auth.username)));
 }
 
+/* ---------------- 메인넷 지갑 ---------------- */
+// 작업자는 공개 주소(G로 시작하는 56자)만 등록해요. 패스프레이즈는 절대 받지 않아요.
+const WALLET_RE = /^G[A-Z2-7]{55}$/;
+const looksLikePassphrase = s => String(s || '').trim().split(/\s+/).filter(w => /^[a-z]+$/i.test(w)).length >= 8;
+// Pi 메인넷에 계정이 있는지 확인: 'found' | 'missing' | 'unchecked'(확인 실패)
+async function checkMainnet(address) {
+  if (process.env.DEV_MODE === '1') return 'found';
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch('https://api.mainnet.minepi.com/accounts/' + address, { signal: ctl.signal });
+    if (r.status === 200) return 'found';
+    if (r.status === 404) return 'missing';
+    return 'unchecked';
+  } catch { return 'unchecked'; } finally { clearTimeout(t); }
+}
+const walletOk = u => !!(u && u.wallet && (u.wallet.status === 'found' || u.wallet.paid));          // ✅ 배지: 메인넷에서 확인됐거나 실제 지급이 성공한 주소
+const walletReady = u => !!(u && u.wallet && (walletOk(u) || u.wallet.status === 'unchecked')); // 참여 가능: 확인 실패(서버 응답 없음)도 일단 허용, 지급 때 운영자가 확인
+
+/* ---------------- 우선 공개 시간 ---------------- */
+// priorityHours = H 이면: 처음 H시간은 골드만, 다음 H시간은 실버 이상, 그 뒤엔 최소 등급대로.
+function priorityPhase(p, now = Date.now()) {
+  const H = Number(p.priorityHours) || 0;
+  if (!(H > 0)) return null;
+  const start = p.openedAt || p.createdAt || now;
+  const hrs = (now - start) / 3600e3;
+  if (hrs < H) return { tier: 'gold', until: start + H * 3600e3, next: 'silver' };
+  if (hrs < 2 * H) return { tier: 'silver', until: start + 2 * H * 3600e3, next: p.minTier || 'bronze' };
+  return null;
+}
+function effectiveTier(p, now) {
+  const ph = priorityPhase(p, now);
+  const base = p.minTier || 'bronze';
+  return ph && TIER_RANK[ph.tier] > TIER_RANK[base] ? ph.tier : base;
+}
+
 /* ---------------- 사용자 ---------------- */
 async function loadUser(auth) {
   let u = await db().get('user:' + auth.uid);
@@ -230,11 +266,13 @@ function publicProject(p) {
     estSeconds: p.estSeconds || 30, status: p.status, version: p.version,
     itemCount: (p.items || []).length, qualifyCount: (p.qualify || []).length,
     payoutDays: p.payoutDays ?? 7, inviteOnly: !!p.inviteOnly,
+    priorityHours: Number(p.priorityHours) || 0, phase: priorityPhase(p), effectiveTier: effectiveTier(p),
   };
 }
 
 module.exports = {
   db, send, readBody, query, handler, requireUser, isAdmin, isOperator, parseInvite, isInvited,
+  WALLET_RE, looksLikePassphrase, checkMainnet, walletOk, walletReady, priorityPhase, effectiveTier,
   loadUser, saveUser, accuracy, tierOf, TIER_RANK, TIER_NAME,
   toUnits, fromUnits, credit, balanceOf, UNSURE, grade, norm,
   newId, today, getProject, listProjects, publicProject,
