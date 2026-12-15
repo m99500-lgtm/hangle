@@ -34,6 +34,8 @@ function buildProject(b, old) {
     payoutDays: num(b.payoutDays, 7, 1, 60),
     inviteOnly: b.inviteOnly === true || b.inviteOnly === 'true' || b.inviteOnly === 'on',
     invite: L.parseInvite(b.invite),
+    priorityHours: num(b.priorityHours, 0, 0, 72),
+    openedAt: (old && old.openedAt) || (old && old.createdAt) || Date.now(),
   };
   return p;
 }
@@ -112,9 +114,34 @@ module.exports = L.handler(async (req, res) => {
         p.version = (old.version || 1) + 1;
       }
       if (['active', 'paused', 'closed'].includes(b.status)) p.status = b.status;
+      if (p.priorityHours > 0 && !(Number(old.priorityHours) > 0)) p.openedAt = Date.now(); // 우선 공개를 켜는 순간부터 시간 계산
       if (b.addItems) p.items = [...(old.items || []), ...lines(b.addItems).map(text => ({ id: L.newId('i'), text }))];
+
+      // 검증(골드) 문항 추가: "문장 | 정답". 같은 문장이 작업 항목에 있으면 그 항목을 검증 문항으로 옮겨요.
+      let moved = 0, addedGold = 0;
+      if (b.addGold) {
+        const rows = pairs(b.addGold, 'g');
+        const bad = p.type === 'label' ? rows.find(r => !p.labels.includes(r.answer)) : null;
+        if (bad) return L.send(res, 400, { error: `검증 문항 정답 "${bad.answer}"이(가) 보기에 없어요. 보기: ${p.labels.join(', ')}` });
+        const same = (x, y) => String(x).replace(/\s+/g, ' ').trim() === String(y).replace(/\s+/g, ' ').trim();
+        const allAns = (await db.hgetall('ans:' + p.id)) || {};
+        for (const r of rows) {
+          if ((p.gold || []).some(g => same(g.text, r.text))) continue;
+          const it = (p.items || []).find(x => same(x.text, r.text));
+          if (it) {
+            p.items = p.items.filter(x => x.id !== it.id);
+            for (const f of Object.keys(allAns)) if (f.startsWith(it.id + ':')) await db.hdel('ans:' + p.id, f);
+            await db.hdel('state:' + p.id, it.id);
+            p.gold = [...(p.gold || []), { id: it.id, text: it.text, answer: r.answer }];
+            moved++;
+          } else {
+            p.gold = [...(p.gold || []), r];
+            addedGold++;
+          }
+        }
+      }
       await db.set('project:' + p.id, p);
-      return L.send(res, 200, { ok: true, version: p.version });
+      return L.send(res, 200, { ok: true, version: p.version, moved, addedGold });
     }
 
     /* 검수할 것 모아 보기 */
@@ -225,7 +252,7 @@ module.exports = L.handler(async (req, res) => {
         const u = await db.get('user:' + uid);
         if (!u) return null;
         const bal = await L.balanceOf(uid);
-        return { uid, username: u.username, tier: L.TIER_NAME[L.tierOf(u)], answers: u.answers || 0, accuracy: L.accuracy(u), flags: u.flags || 0, paused: !!u.paused, ...bal };
+        return { uid, username: u.username, tier: L.TIER_NAME[L.tierOf(u)], answers: u.answers || 0, accuracy: L.accuracy(u), flags: u.flags || 0, paused: !!u.paused, wallet: u.wallet || null, walletOk: L.walletOk(u), ...bal };
       }));
       const payouts = ((await db.get('payouts')) || []).slice(0, 100);
       return L.send(res, 200, { users: list.filter(Boolean).sort((a, c) => c.balance - a.balance), payouts });
@@ -240,6 +267,7 @@ module.exports = L.handler(async (req, res) => {
       const log = (await db.get('payouts')) || [];
       log.unshift({ uid: b.uid, username: u.username, amount, memo: String(b.memo || '').slice(0, 120), ts: Date.now() });
       await db.set('payouts', log.slice(0, 1000));
+      if (u.wallet) { u.wallet = { ...u.wallet, paid: true }; await db.set('user:' + u.uid, u); }
       return L.send(res, 200, { ok: true });
     }
 
