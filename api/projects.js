@@ -17,7 +17,8 @@ module.exports = L.handler(async (req, res) => {
       const todayCount = Number(await L.db().get('day:' + user.uid + ':' + p.id + ':' + L.today()) || 0);
       pub.me = {
         qualified: !!(user.qualified || {})[p.id],
-        tierOk: L.TIER_RANK[tier] >= L.TIER_RANK[p.minTier || 'bronze'],
+        tierOk: L.TIER_RANK[tier] >= L.TIER_RANK[L.effectiveTier(p)],
+        needWallet: Number(p.reward) > 0 && !L.walletReady(user),
         answered: mine.length, today: todayCount,
       };
     }
