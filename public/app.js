@@ -5,6 +5,7 @@ const DEV = new URLSearchParams(location.search).get('dev'); // 테스트용: ?d
 const S = { token: null, user: null, tab: 'work', projects: [] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoursLeft = t => { const h = Math.max(0, (t - Date.now()) / 3600e3); return h >= 1 ? Math.ceil(h) + '시간' : Math.max(1, Math.ceil(h * 60)) + '분'; };
 const isTrial = p => !(Number(p.reward) > 0);
 const rewardChip = p => isTrial(p) ? '<span class="chip warn">체험용 · 무보상</span>' : `<span class="chip">건당 ${pi(p.reward)}</span>`;
 const pi = n => (Math.round(Number(n || 0) * 1e7) / 1e7).toLocaleString('ko-KR', { maximumFractionDigits: 7 }) + ' π';
@@ -109,7 +110,10 @@ async function renderList() {
   const cards = d.projects.map(p => {
     const prog = p.progress.total ? Math.round(p.progress.done / p.progress.total * 100) : 0;
     let my = '';
-    if (p.me) my = !p.me.tierOk ? `<span class="chip warn">${TIER_NAME[p.minTier]} 등급부터</span>`
+    const ph = p.phase;
+    const phaseChip = ph ? `<span class="chip accent">⏳ ${TIER_NAME[ph.tier]} 우선 공개 · ${hoursLeft(ph.until)} 뒤 ${TIER_NAME[ph.next]}</span>` : '';
+    if (p.me) my = !p.me.tierOk ? `<span class="chip warn">🔒 ${TIER_NAME[p.effectiveTier]} 등급부터</span>`
+      : p.me.needWallet ? '<span class="chip warn">💳 지갑 등록 필요</span>'
       : p.me.qualified ? `<span class="chip ok">작업 가능 · 오늘 ${p.me.today}/${p.dailyCap}</span>` : '<span class="chip">자격 테스트 필요</span>';
     return `<div class="card">
       <div class="between"><h3>${esc(p.title)}</h3></div>
@@ -118,7 +122,7 @@ async function renderList() {
         <span class="chip accent">${TYPE_NAME[p.type]}</span>
         ${rewardChip(p)}
         <span class="chip">약 ${p.estSeconds}초</span>
-        ${my}
+        ${phaseChip}${my}
       </div>
       <div class="muted">${esc(p.summary)}</div>
       <div class="bar"><i style="width:${prog}%"></i></div>
@@ -247,6 +251,35 @@ async function renderWork(p) {
 }
 
 /* ---------- 내 기록 ---------- */
+/* ---------- 메인넷 지갑 (공개 주소만) ---------- */
+const shortAddr = a => a ? a.slice(0, 6) + '…' + a.slice(-6) : '';
+function walletCard(m) {
+  const w = m.wallet;
+  const badge = !w ? '<span class="chip">미등록</span>'
+    : m.walletOk ? '<span class="chip ok">✅ 메인넷 지갑 확인됨</span>'
+    : w.status === 'missing' ? '<span class="chip bad">메인넷에서 못 찾음</span>' : '<span class="chip warn">확인 대기</span>';
+  return `<div class="card" style="margin-top:14px" id="walletCard">
+    <div class="between"><h3>💳 보상 받을 지갑</h3>${badge}</div>
+    <p class="muted" style="margin:6px 0 8px">보상이 있는 작업은 Pi <b>메인넷 지갑의 공개 주소</b>를 등록해야 참여할 수 있어요. 공개 주소는 G로 시작하는 56자리예요. Pi 지갑의 '받기' 화면에서 복사할 수 있어요.</p>
+    ${w ? `<div class="kv" style="word-break:break-all">${esc(w.address)}</div>` : ''}
+    <div class="notice" style="margin:8px 0">⚠️ <b>패스프레이즈(비밀 문구 24단어)는 절대 적지 마세요.</b> Hangle은 공개 주소만 받아요. 비밀 문구를 달라는 곳은 모두 사기예요.</div>
+    <input id="walletIn" placeholder="G로 시작하는 공개 주소" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="row" style="margin-top:8px"><button class="btn small" id="walletSave">${w ? '주소 바꾸기' : '등록하기'}</button>
+      ${w && !m.walletOk ? '<button class="btn small ghost" id="walletRe">다시 확인</button>' : ''}</div>
+  </div>`;
+}
+function bindWallet() {
+  const save = $('#walletSave'); if (!save) return;
+  save.onclick = async () => {
+    const v = $('#walletIn').value;
+    if (v.trim().split(/\s+/).length >= 8) { $('#walletIn').value = ''; return toast('패스프레이즈처럼 보여요! 지웠어요. 비밀 문구는 어디에도 적지 마세요.'); }
+    try { await api('/api/me', { method: 'POST', body: { action: 'wallet', address: v } }); toast('지갑 주소를 등록했어요.'); renderMe(); } catch (e) { $('#walletIn').value = ''; toast(e.message); }
+  };
+  const re = $('#walletRe'); if (re) re.onclick = async () => {
+    try { await api('/api/me', { method: 'POST', body: { action: 'walletRecheck' } }); renderMe(); } catch (e) { toast(e.message); }
+  };
+}
+
 async function renderMe() {
   if (!S.user) return view(`<div class="card center"><h3>내 기록</h3><p class="muted">로그인하면 등급, 정확도, 보상 내역을 볼 수 있어요.</p><button class="btn" id="lg">Pi 로그인</button></div>`), ($('#lg').onclick = () => login());
   loading();
@@ -263,6 +296,7 @@ async function renderMe() {
       <div class="tile"><small>지급 완료</small><b>${pi(m.paid)}</b></div>
       <div class="tile"><small>지급 예정</small><b>${pi(m.balance)}</b></div>
     </div>
+    ${walletCard(m)}
     <div class="card list" style="margin-top:14px"><h3>최근 답변</h3>
       ${m.history.length ? m.history.map(h => `<div class="it">
         <div class="between"><span class="muted">${esc(h.title)}</span>
@@ -277,6 +311,7 @@ async function renderMe() {
     <div class="card list"><h3>지급 내역</h3>
       ${m.payouts.length ? m.payouts.map(x => `<div class="it between"><span>${new Date(x.ts).toLocaleDateString('ko-KR')} ${esc(x.memo)}</span><b>${pi(x.amount)}</b></div>`).join('') : '<p class="muted">아직 지급 내역이 없어요.</p>'}
     </div>`);
+  bindWallet();
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => {
     const box = document.querySelector(`[data-apbox="${b.dataset.ap}"]`); box.classList.toggle('hide');
     box.querySelector('button').onclick = async () => {
@@ -319,7 +354,7 @@ async function renderTrust() {
       <li>반려된 답은 한 번 이의 신청할 수 있어요.</li><li>지급 내역은 '내 기록'에서 확인할 수 있어요.</li></ul></div>
     <div class="card"><h3>🔒 개인정보 원칙</h3><ul class="muted" style="padding-left:18px;margin:8px 0 0">
       <li>의뢰 기업에는 작업자를 익명으로만 전달해요.</li><li>작업 자료 속 개인정보는 보여 주기 전에 가려요.</li>
-      <li>Pi 사용자 이름 외의 개인정보는 받지 않아요.</li></ul></div>
+      <li>Pi 사용자 이름 외의 개인정보는 받지 않아요. 보상용 지갑은 공개 주소만 받고, 패스프레이즈는 절대 받지 않아요.</li></ul></div>
     <div class="card"><h3>🚨 사기 주의</h3><p class="muted" style="margin:6px 0 0">Hangle은 <b>패스프레이즈를 절대 묻지 않고</b>, 선입금도 요구하지 않아요. 'Hangle 작업으로 큰돈 벌기' 같은 홍보는 저희가 아니에요.</p></div>
     <div class="card"><h3>🏢 의뢰하고 싶은 기업이라면</h3><p class="muted" style="margin:6px 0 0">한국어 감정·뉘앙스, 사투리·신조어 데이터가 필요하면 <a href="/clients.html">의뢰처 페이지</a>에서 견적을 문의해 주세요. 시범 작업으로 품질을 먼저 확인한 뒤 본 작업을 시작해요.</p></div>`);
 }
