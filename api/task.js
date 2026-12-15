@@ -12,7 +12,12 @@ async function gate(p, u, auth) {
   if (!L.isInvited(p, auth)) return '초대받은 분만 참여할 수 있는 프로젝트예요.';
   if (u.paused) return '최근 정확도가 낮아 작업이 잠시 멈췄어요. 자격 테스트를 다시 통과하면 풀려요.';
   if (!(u.qualified || {})[p.id]) return '자격 테스트를 먼저 통과해 주세요.';
-  if (L.TIER_RANK[L.tierOf(u)] < L.TIER_RANK[p.minTier || 'bronze']) return `이 프로젝트는 ${L.TIER_NAME[p.minTier]} 등급부터 참여할 수 있어요.`;
+  const need = L.effectiveTier(p);
+  if (L.TIER_RANK[L.tierOf(u)] < L.TIER_RANK[need]) {
+    const ph = L.priorityPhase(p);
+    return ph && need === ph.tier ? `지금은 ${L.TIER_NAME[need]} 등급 우선 공개 시간이에요. 조금 뒤에 다시 와 주세요.` : `이 프로젝트는 ${L.TIER_NAME[need]} 등급부터 참여할 수 있어요.`;
+  }
+  if (Number(p.reward) > 0 && !L.walletReady(u)) return '보상이 있는 작업은 \'내 기록\'에서 메인넷 지갑 주소를 등록한 뒤 참여할 수 있어요.';
   return null;
 }
 const dayKey = (u, p) => 'day:' + u.uid + ':' + p.id + ':' + L.today();
