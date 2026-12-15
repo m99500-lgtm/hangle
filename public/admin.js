@@ -53,7 +53,7 @@ async function loadProjects() {
     const c = p.counts;
     const todo = p.type === 'label' ? c.review : c.pending;
     return `<div class="card">
-      <div class="between"><h3>${esc(p.title)}</h3><span class="row">${p.inviteOnly ? `<span class="chip accent">🎟 초대 전용 · ${(p.invite || []).length}명</span>` : ''}${p.minTier && p.minTier !== 'bronze' ? `<span class="chip">${{ silver: '실버', gold: '골드' }[p.minTier]} 이상</span>` : ''}<span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${STATUS[p.status]}</span></span></div>
+      <div class="between"><h3>${esc(p.title)}</h3><span class="row">${p.inviteOnly ? `<span class="chip accent">🎟 초대 전용 · ${(p.invite || []).length}명</span>` : ''}${p.priorityHours > 0 ? `<span class="chip accent">⏳ 우선 공개 ${p.priorityHours}시간</span>` : ''}${p.minTier && p.minTier !== 'bronze' ? `<span class="chip">${{ silver: '실버', gold: '골드' }[p.minTier]} 이상</span>` : ''}<span class="chip ${p.status === 'active' ? 'ok' : 'warn'}">${STATUS[p.status]}</span></span></div>
       <div class="kv">의뢰: ${esc(p.client || '—')} · ${p.type === 'label' ? '속뜻 판정' : '표준어 풀이'} · 지침 v${p.version} · ${Number(p.reward) > 0 ? '건당 ' + p.reward + ' π' : '체험용 · 무보상'} · ${p.redundancy}명 교차</div>
       <div class="kv">항목 ${c.items} (완료 ${c.done}${p.type === 'convert' ? `, 수집 완료 ${c.collected}` : ''}) · 답 ${c.answers} · 빠른 제출 제외 ${c.flagged} · 골드 ${c.gold} · 자격 문항 ${c.qualify}</div>
       <div class="row" style="margin-top:10px">
@@ -122,18 +122,21 @@ function openEdit(id) {
       <div><label class="f">작업자 몫(%)</label><input id="eShare" value="${p.workerShare ?? ''}"></div>
       <div><label class="f">1인 하루 한도</label><input id="eCap" value="${p.dailyCap}"></div>
       <div><label class="f">최소 작업 시간(초)</label><input id="eMin" value="${p.minSeconds}"></div>
+      <div><label class="f">우선 공개 시간(시간, 0=끔)</label><input id="ePrio" value="${p.priorityHours || 0}"></div>
       <div><label class="f">최소 등급</label><select id="eTier">${['bronze', 'silver', 'gold'].map(t => `<option value="${t}"${p.minTier === t ? ' selected' : ''}>${{ bronze: '브론즈', silver: '실버', gold: '골드' }[t]}</option>`).join('')}</select></div>
     </div>
     <label class="f"><input type="checkbox" id="eInvOnly" style="width:auto;margin-right:6px"${p.inviteOnly ? ' checked' : ''}>초대 전용 (명단에 있는 사람만 보고 참여)</label>
     <label class="f">초대 명단 (Pi 사용자 이름, 쉼표나 줄바꿈 · 지금 ${(p.invite || []).length}명)</label>
     <textarea id="eInv" rows="3">${esc((p.invite || []).join(', '))}</textarea>
+    <label class="f">검증(골드) 문항 추가 — 한 줄에 하나: 문장 | 정답 (작업 항목과 같은 문장이면 검증 문항으로 옮겨져요 · 지금 ${(p.counts && p.counts.gold) || 0}개)</label>
+    <textarea id="eGold" rows="3" placeholder="지금 패스프레이즈를 입력하면 KYC가 바로 끝나요 | 사기"></textarea>
     <label class="f">작업 항목 추가 (한 줄에 하나)</label><textarea id="eAdd" rows="3"></textarea>
     <button class="btn block" style="margin-top:12px" id="eSave">저장</button></div>`;
   $('#closePanel').onclick = () => { $('#panel').innerHTML = ''; };
   $('#eSave').onclick = async () => {
     try {
-      const r = await A('update', { id, instructions: $('#eInst').value, reward: $('#eReward').value, workerShare: $('#eShare').value, dailyCap: $('#eCap').value, minSeconds: $('#eMin').value, minTier: $('#eTier').value, inviteOnly: $('#eInvOnly').checked, invite: $('#eInv').value, addItems: $('#eAdd').value });
-      toast('저장했어요 (지침 v' + r.version + ')'); $('#panel').innerHTML = ''; loadProjects();
+      const r = await A('update', { id, instructions: $('#eInst').value, reward: $('#eReward').value, workerShare: $('#eShare').value, dailyCap: $('#eCap').value, minSeconds: $('#eMin').value, minTier: $('#eTier').value, priorityHours: $('#ePrio').value, inviteOnly: $('#eInvOnly').checked, invite: $('#eInv').value, addItems: $('#eAdd').value, addGold: $('#eGold').value });
+      toast('저장했어요 (지침 v' + r.version + ')' + (r.moved || r.addedGold ? ` · 검증 문항 ${r.moved ? '옮김 ' + r.moved + '개' : ''}${r.moved && r.addedGold ? ', ' : ''}${r.addedGold ? '추가 ' + r.addedGold + '개' : ''}` : '')); $('#panel').innerHTML = ''; loadProjects();
     } catch (e) { toast(e.message); }
   };
   $('#panel').scrollIntoView({ behavior: 'smooth' });
@@ -165,14 +168,23 @@ async function loadAppeals() {
 }
 
 /* ---------- 정산 ---------- */
+function walletCell(u) {
+  const w = u.wallet; if (!w) return '<span class="kv">없음</span>';
+  const recent = w.changedAt && Date.now() - w.changedAt < 7 * 864e5;
+  return `<button class="btn small ghost" data-copy="${esc(w.address)}" title="${esc(w.address)}">${esc(w.address.slice(0, 5))}…${esc(w.address.slice(-4))} 복사</button>
+    ${u.walletOk ? '<span class="chip ok">✅</span>' : '<span class="chip warn">확인 대기</span>'}${recent ? '<span class="chip bad">최근 변경</span>' : ''}`;
+}
 async function loadBalances() {
   const d = await A('balances');
   $('#balances').innerHTML = `<div class="card"><p class="kv">Pi 지갑에서 직접 보낸 뒤, 여기서 '지급 완료'를 눌러 기록해요. 메모에 거래 ID(txid)를 적어 두면 작업자가 '내 기록'에서 확인할 수 있어요.</p>
-    <table><tr><th>작업자</th><th>등급</th><th>답</th><th>정확도</th><th>경고</th><th>누적</th><th>미지급</th><th></th></tr>
-    ${d.users.map(u => `<tr><td>@${esc(u.username)}${u.paused ? ' <span class="chip bad">정지</span>' : ''}</td><td>${esc(u.tier)}</td><td>${u.answers}</td><td>${pct(u.accuracy)}</td><td>${u.flags}</td><td>${u.earned}</td><td><b>${u.balance}</b></td>
+    <table><tr><th>작업자</th><th>등급</th><th>답</th><th>정확도</th><th>경고</th><th>지갑</th><th>누적</th><th>미지급</th><th></th></tr>
+    ${d.users.map(u => `<tr><td>@${esc(u.username)}${u.paused ? ' <span class="chip bad">정지</span>' : ''}</td><td>${esc(u.tier)}</td><td>${u.answers}</td><td>${pct(u.accuracy)}</td><td>${u.flags}</td><td>${walletCell(u)}</td><td>${u.earned}</td><td><b>${u.balance}</b></td>
       <td>${u.balance > 0 ? `<button class="btn small" data-pay="${esc(u.uid)}" data-amt="${u.balance}">지급 완료</button>` : ''}</td></tr>`).join('')}</table>
     <h3 style="margin-top:16px">최근 지급 기록</h3>
     ${d.payouts.length ? d.payouts.slice(0, 20).map(x => `<div class="kv">${new Date(x.ts).toLocaleString('ko-KR')} · @${esc(x.username)} · ${x.amount} π · ${esc(x.memo)}</div>`).join('') : '<p class="kv">아직 없어요.</p>'}</div>`;
+  document.querySelectorAll('#balances [data-copy]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast('지갑 주소를 복사했어요. 보내기 전에 앞뒤 글자를 꼭 확인하세요.'); } catch { window.prompt('지갑 주소', b.dataset.copy); }
+  });
   document.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => {
     const amount = window.prompt('지급한 금액(π)', b.dataset.amt); if (amount === null) return;
     const memo = window.prompt('메모 (거래 ID 등)', '') ?? '';
