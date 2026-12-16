@@ -39,12 +39,21 @@ async function login(silent) {
       ]);
       S.token = auth.accessToken;
     }
-    const d = await api('/api/auth', { method: 'POST' });
-    S.user = d.user; renderWho(); render();
-  } catch (e) { if (!silent) toast(e.message); }
+    // 로그인 확인과 작업 목록을 동시에 받아서 기다리는 시간을 줄여요
+    const [d, list] = await Promise.all([
+      api('/api/auth', { method: 'POST' }),
+      S.tab === 'work' ? api('/api/projects').catch(() => null) : Promise.resolve(null),
+    ]);
+    S.user = d.user; renderWho();
+    try { localStorage.setItem('hangleLastUser', d.user.username); } catch {}
+    if (list) { S.prefetched = list; saveListCache(list); }
+    render(true);
+  } catch (e) { if (!silent) toast(e.message); if (S.booting) { S.booting = false; renderWho(); render(true); } }
+  S.booting = false;
 }
 function renderWho() {
   const w = $('#who');
+  if (!S.user && S.booting) { w.innerHTML = '<span class="chip">Pi 계정 확인 중…</span>'; return; }
   if (!S.user) { w.innerHTML = '<button class="btn small" id="loginBtn">Pi 로그인</button>'; $('#loginBtn').onclick = () => login(); return; }
   w.innerHTML = `<span class="chip accent">${esc(TIER_NAME[S.user.tier])} · @${esc(S.user.username)}</span>`;
   setupInboxTab();
@@ -91,14 +100,33 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
   S.tab = b.dataset.tab; render();
 });
-function render() { if (S.tab === 'work') return renderList(); if (S.tab === 'me') return renderMe(); if (S.tab === 'inbox') return renderInbox(); return renderTrust(); }
-const view = html => { $('#view').innerHTML = html; window.scrollTo(0, 0); };
+function render(quiet) { if (S.tab === 'work') return renderList(quiet); if (S.tab === 'me') return renderMe(); if (S.tab === 'inbox') return renderInbox(); return renderTrust(); }
+let viewSeq = 0;
+const view = (html, keep) => { viewSeq++; $('#view').innerHTML = html; if (!keep) window.scrollTo(0, 0); };
 const loading = () => view('<p class="muted center" style="padding:40px 0">불러오는 중…</p>');
 
 /* ---------- 프로젝트 목록 ---------- */
-async function renderList() {
-  loading();
-  let d; try { d = await api('/api/projects'); } catch (e) { return view(`<div class="notice">${esc(e.message)}</div>`); }
+async function renderList(quiet) {
+  let d = S.prefetched; S.prefetched = null;
+  if (!d) {
+    const cached = readListCache();
+    if (cached) drawList(cached, true);   // 지난번 목록을 먼저 보여 주고, 새 목록을 받아 오면 바꿔요
+    else if (!quiet || !$('#view').children.length) skeleton();
+    const mySeq = viewSeq;
+    try { d = await api('/api/projects'); saveListCache(d); } catch (e) { if (!cached) return view(`<div class="notice">${esc(e.message)}</div>`); return; }
+    if (viewSeq !== mySeq) { S.projects = d.projects; return; }   // 그사이 다른 화면으로 갔으면 화면은 건드리지 않아요
+    return drawList(d, false, true);
+  }
+  drawList(d, false, quiet);
+}
+const LIST_KEY = () => 'hangleList:' + (S.user ? S.user.username : (S.booting ? lastUser() : ''));
+const lastUser = () => { try { return localStorage.getItem('hangleLastUser') || ''; } catch { return ''; } };
+function saveListCache(d) { try { localStorage.setItem(LIST_KEY(), JSON.stringify(d)); } catch {} }
+function readListCache() { try { return JSON.parse(localStorage.getItem(LIST_KEY()) || 'null'); } catch { return null; } }
+function skeleton() {
+  view('<div class="card sk"><i></i><i></i><i class="s"></i></div>'.repeat(3));
+}
+function drawList(d, stale, keep) {
   S.projects = d.projects;
   const intro = `<div class="card">
     <h3>검증된 한국어 감각이 AI를 바꿔요</h3>
@@ -131,7 +159,7 @@ async function renderList() {
       <button class="btn ghost block" style="margin-top:12px" data-open="${p.id}">지침 보고 시작하기</button>
     </div>`;
   }).join('');
-  view(intro + (cards || '<div class="card muted center">지금 진행 중인 의뢰가 없어요. 곧 새 의뢰로 찾아올게요!</div>'));
+  view(intro + (cards || '<div class="card muted center">지금 진행 중인 의뢰가 없어요. 곧 새 의뢰로 찾아올게요!</div>'), keep);
   const il = $('#introLogin'); if (il) il.onclick = () => login();
   const fv = $('#five'); if (fv) fv.onclick = startFive;
   const sr = $('#seeRules'); if (sr) sr.onclick = e => { e.preventDefault(); const t = document.querySelector('nav.tabs button[data-tab="trust"]'); if (t) t.click(); };
@@ -392,6 +420,10 @@ async function renderTrust() {
 
 /* ---------- 시작 ---------- */
 $('#operator').textContent = OPERATOR;
-renderWho();
-render();
-if (DEV || piReady) login(true);
+if (DEV || piReady) {
+  // Pi Browser: 지난번 목록을 바로 보여 주고, 로그인과 새 목록을 동시에 받아요 (목록을 두 번 받지 않아요)
+  S.booting = true; renderWho();
+  const cached = S.tab === 'work' ? readListCache() : null;
+  if (cached) drawList(cached, true); else skeleton();
+  login(true);
+} else { renderWho(); render(); }
