@@ -136,7 +136,7 @@ function openEdit(id) {
   $('#eSave').onclick = async () => {
     try {
       const r = await A('update', { id, instructions: $('#eInst').value, reward: $('#eReward').value, workerShare: $('#eShare').value, dailyCap: $('#eCap').value, minSeconds: $('#eMin').value, minTier: $('#eTier').value, priorityHours: $('#ePrio').value, inviteOnly: $('#eInvOnly').checked, invite: $('#eInv').value, addItems: $('#eAdd').value, addGold: $('#eGold').value });
-      toast('저장했어요 (지침 v' + r.version + ')' + (r.moved || r.addedGold ? ` · 검증 문항 ${r.moved ? '옮김 ' + r.moved + '개' : ''}${r.moved && r.addedGold ? ', ' : ''}${r.addedGold ? '추가 ' + r.addedGold + '개' : ''}` : '')); $('#panel').innerHTML = ''; loadProjects();
+      toast('저장했어요 (지침 v' + r.version + ')' + (r.moved || r.addedGold ? ` · 검증 문항 ${r.moved ? '옮김 ' + r.moved + '개' : ''}${r.moved && r.addedGold ? ', ' : ''}${r.addedGold ? '추가 ' + r.addedGold + '개' : ''}` : '') + (r.fixedGold ? ` · 기준 답 수정 ${r.fixedGold}개(다시 채점함)` : '')); $('#panel').innerHTML = ''; loadProjects();
     } catch (e) { toast(e.message); }
   };
   $('#panel').scrollIntoView({ behavior: 'smooth' });
