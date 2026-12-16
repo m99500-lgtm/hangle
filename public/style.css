@@ -70,3 +70,6 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 .langnote span{display:block;color:#8A5200;margin-top:2px}
 .langnote button{margin-left:auto;background:none;border:0;font-size:20px;line-height:1;color:#8A5200;cursor:pointer;padding:0 2px}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;vertical-align:1px}
+.dots{margin:-4px 0 12px;font-size:15px;letter-spacing:2px;color:var(--accent)}
+.dots .muted{letter-spacing:0;font-size:12px;margin-left:4px}
+.fivebar{background:var(--accent-soft);color:#8A5200;border-radius:999px;padding:6px 12px;font-size:13px;text-align:center;margin:10px 0 0}
