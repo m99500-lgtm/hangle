@@ -102,19 +102,20 @@ async function renderList() {
   S.projects = d.projects;
   const intro = `<div class="card">
     <h3>검증된 한국어 감각이 AI를 바꿔요</h3>
-    <p class="muted" style="margin:6px 0 0">① 지침 읽기 → ② 자격 테스트 통과 → ③ 작업 → ④ 검수 후 Pi 보상.<br>
+    <p class="muted" style="margin:6px 0 0">① 지침 읽기 → ② 작업 → ③ 검수 후 등급·보상. 보상이 있는 실제 의뢰는 자격 테스트를 통과해야 열려요.<br>
     AI가 자주 틀리는 <b>한국어 속뜻·사투리·신조어</b>를 사람의 눈으로 바로잡아요.</p>
     <p class="muted" style="margin:8px 0 0">실제 기업 의뢰는 보통 <b>실버 등급부터</b> 열려요. <a href="#" id="seeRules">참여 기준 보기 →</a></p>
     ${S.user ? '' : '<button class="btn block" style="margin-top:12px" id="introLogin">Pi로 시작하기</button>'}
-  </div>`;
+  </div>
+  ${S.user ? `<button class="btn block" id="five" style="margin:4px 0 14px">⚡ 오늘의 5문장 ${fiveDone() ? '· 오늘 완료 ✓' : '· 2분이면 끝나요'}</button>` : ''}`;
   const cards = d.projects.map(p => {
-    const prog = p.progress.total ? Math.round(p.progress.done / p.progress.total * 100) : 0;
+    const prog = p.progress.need ? Math.round(p.progress.got / p.progress.need * 100) : 0;
     let my = '';
     const ph = p.phase;
     const phaseChip = ph ? `<span class="chip accent">⏳ ${TIER_NAME[ph.tier]} 우선 공개 · ${hoursLeft(ph.until)} 뒤 ${TIER_NAME[ph.next]}</span>` : '';
     if (p.me) my = !p.me.tierOk ? `<span class="chip warn">🔒 ${TIER_NAME[p.effectiveTier]} 등급부터</span>`
       : p.me.needWallet ? '<span class="chip warn">💳 지갑 등록 필요</span>'
-      : p.me.qualified ? `<span class="chip ok">작업 가능 · 오늘 ${p.me.today}/${p.dailyCap}</span>` : '<span class="chip">자격 테스트 필요</span>';
+      : p.me.qualified ? `<span class="chip ok">작업 가능 · 오늘 ${p.me.today}/${p.dailyCap}</span>` : p.needsQualify ? '<span class="chip">자격 테스트 필요</span>' : '<span class="chip warn">자격 테스트로 다시 시작</span>';
     return `<div class="card">
       <div class="between"><h3>${esc(p.title)}</h3></div>
       <div class="row" style="margin:6px 0 8px">
@@ -126,12 +127,13 @@ async function renderList() {
       </div>
       <div class="muted">${esc(p.summary)}</div>
       <div class="bar"><i style="width:${prog}%"></i></div>
-      <div class="between muted"><span>완료 ${p.progress.done} / ${p.progress.total}</span>${p.workerShare != null && !isTrial(p) ? `<span>의뢰 금액 중 작업자 몫 ${p.workerShare}%</span>` : ''}</div>
+      <div class="between muted"><span>답 모이는 중 ${p.progress.got} / ${p.progress.need} · 확정 ${p.progress.done}</span>${p.workerShare != null && !isTrial(p) ? `<span>의뢰 금액 중 작업자 몫 ${p.workerShare}%</span>` : ''}</div>
       <button class="btn ghost block" style="margin-top:12px" data-open="${p.id}">지침 보고 시작하기</button>
     </div>`;
   }).join('');
   view(intro + (cards || '<div class="card muted center">지금 진행 중인 의뢰가 없어요. 곧 새 의뢰로 찾아올게요!</div>'));
   const il = $('#introLogin'); if (il) il.onclick = () => login();
+  const fv = $('#five'); if (fv) fv.onclick = startFive;
   const sr = $('#seeRules'); if (sr) sr.onclick = e => { e.preventDefault(); const t = document.querySelector('nav.tabs button[data-tab="trust"]'); if (t) t.click(); };
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => renderDetail(S.projects.find(p => p.id === b.dataset.open)));
 }
@@ -209,16 +211,44 @@ async function renderQuiz(p) {
 }
 
 /* ---------- 작업 ---------- */
+/* ---------- 오늘의 5문장: 할 수 있는 프로젝트를 골라 5문장만 빠르게 ---------- */
+const fiveKey = () => 'hangleFive:' + (S.user ? S.user.username : '') + ':' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const fiveDone = () => { try { return localStorage.getItem(fiveKey()) === '1'; } catch { return false; } };
+function startFive() { S.five = { left: 5, skip: [] }; nextFive(); }
+function nextFive() {
+  const ok = (S.projects || []).filter(p => p.me && p.me.tierOk && !p.me.needWallet && p.me.qualified && p.me.today < p.dailyCap && !S.five.skip.includes(p.id));
+  if (!ok.length) {
+    const left = S.five.left; S.five = null;
+    return view(`<div class="card center"><h3>${left < 5 ? '여기까지 했어요!' : '지금 바로 할 문장이 없어요'}</h3>
+      <p class="muted">${left < 5 ? `${5 - left}문장을 남겼어요. 고마워요 🍀` : '자격 테스트가 필요한 프로젝트는 목록에서 먼저 테스트를 봐 주세요.'}</p>
+      <button class="btn ghost" id="back">목록으로</button></div>`), ($('#back').onclick = renderList);
+  }
+  // 답이 덜 모인 프로젝트부터
+  ok.sort((a, b) => (a.progress.got / (a.progress.need || 1)) - (b.progress.got / (b.progress.need || 1)));
+  renderWork(ok[0]);
+}
+function finishFive() {
+  S.five = null;
+  try { localStorage.setItem(fiveKey(), '1'); } catch {}
+  view(`<div class="card center"><div style="font-size:40px">🎉</div><h3>오늘의 5문장 완료!</h3>
+    <p class="muted">남겨 주신 답이 모여 한국어를 더 잘 아는 AI를 만들어요. 등급과 정확도는 '내 기록'에서 확인할 수 있어요.</p>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="more">5문장 더 하기</button><button class="btn ghost" id="back">목록으로</button></div></div>`);
+  $('#more').onclick = startFive; $('#back').onclick = renderList;
+}
+
 async function renderWork(p) {
   loading();
-  let t; try { t = await api('/api/task?pid=' + p.id); } catch (e) { toast(e.message); return renderDetail(p); }
+  let t; try { t = await api('/api/task?pid=' + p.id); } catch (e) { if (S.five) { S.five.skip.push(p.id); return nextFive(); } toast(e.message); return renderDetail(p); }
   if (t.empty) {
+    if (S.five) { S.five.skip.push(p.id); return nextFive(); }
     return view(`<div class="card center"><h3>오늘은 여기까지!</h3><p class="muted">${esc(t.reason)}</p>
       <button class="btn ghost" id="back">목록으로</button></div>`), ($('#back').onclick = renderList);
   }
   let picked = null;
   view(`<div class="between"><button class="btn ghost small" id="stop">그만하기</button><span class="chip">오늘 ${t.today} / ${t.dailyCap}</span></div>
+    ${S.five ? `<div class="fivebar">⚡ 오늘의 5문장 · ${5 - S.five.left + 1} / 5</div>` : ''}
     <div class="prompt">“${esc(t.item.text)}”</div>
+    <p class="dots center" title="이 문장에 모인 답">${'●'.repeat(t.got || 0)}${'○'.repeat(Math.max(0, (t.need || 3) - (t.got || 0)))} <span class="muted">${t.got ? `이미 ${t.got}명이 답했어요 · ${t.need}명이 모이면 확정` : `첫 답을 남겨 주세요 · ${t.need}명이 모이면 확정`}</span></p>
     ${t.type === 'label'
       ? `<p class="muted center" style="margin:0 0 10px">이 문장의 진짜 의도는?</p><div class="choices">${t.labels.map(l => `<button class="choice" data-v="${esc(l)}">${esc(l)}</button>`).join('')}
          <button class="choice unsure" data-v="${esc(t.unsure)}">${esc(t.unsure)} — 맥락이 없어 정말 모르겠어요</button></div>`
@@ -227,7 +257,7 @@ async function renderWork(p) {
          <button class="choice unsure" style="margin-top:8px" data-v="${esc(t.unsure)}">${esc(t.unsure)} — 처음 보는 말이거나 뜻이 여러 개예요</button>`}
     <button class="btn block" id="send" style="margin-top:14px" ${t.type === 'label' ? 'disabled' : ''}>제출하고 다음</button>
     <details style="margin-top:16px"><summary class="muted">지침 다시 보기 (v${p.version})</summary>${instructionsHtml(p)}</details>`);
-  $('#stop').onclick = () => renderDetail(p);
+  $('#stop').onclick = () => { if (S.five) { S.five = null; return renderList(); } renderDetail(p); };
   document.querySelectorAll('.choice').forEach(c => c.onclick = () => {
     const on = !c.classList.contains('on');
     document.querySelectorAll('.choice').forEach(x => x.classList.remove('on'));
@@ -244,7 +274,8 @@ async function renderWork(p) {
     try {
       const r = await api('/api/task', { method: 'POST', body: { pid: p.id, itemId: t.item.id, answer } });
       if (r.feedback) toast(r.feedback.message); else toast('제출했어요 ✓');
-      if (r.feedback && r.feedback.paused) { S.user && (S.user.paused = true); return renderDetail({ ...p, me: { ...(p.me || {}), qualified: false, tierOk: true } }); }
+      if (r.feedback && r.feedback.paused) { S.five = null; S.user && (S.user.paused = true); return renderDetail({ ...p, me: { ...(p.me || {}), qualified: false, tierOk: true } }); }
+      if (S.five) { S.five.left--; if (S.five.left <= 0) return finishFive(); }
       renderWork(p);
     } catch (e) { toast(e.message); renderWork(p); }
   };
