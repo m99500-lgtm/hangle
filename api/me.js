@@ -67,7 +67,9 @@ module.exports = L.handler(async (req, res) => {
     const item = [...(p.items || []), ...(p.gold || [])].find(x => x.id === itemId);
     return {
       pid, itemId, title: p.title, text: item ? item.text : '', answer: rec.a,
-      status: rec.status, statusName: STATUS_NAME[rec.status] || rec.status, reason: rec.reason || '',
+      status: rec.status, statusName: STATUS_NAME[rec.status] || rec.status,
+      // 검증 문항 정답은 이의 신청 결과가 나오기 전엔 보여 주지 않아요 (예전 기록도 가림)
+      reason: rec.gold && rec.status === 'rejected' && (!rec.appeal || rec.appeal === 'pending') ? L.GOLD_HIDDEN : (rec.reason || ''),
       appeal: rec.appeal || null, canAppeal: rec.status === 'rejected' && !rec.appeal,
       reward: rec.status === 'accepted' ? p.reward : 0, ts: rec.ts,
     };
