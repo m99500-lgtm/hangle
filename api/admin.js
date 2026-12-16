@@ -118,7 +118,7 @@ module.exports = L.handler(async (req, res) => {
       if (b.addItems) p.items = [...(old.items || []), ...lines(b.addItems).map(text => ({ id: L.newId('i'), text }))];
 
       // 검증(골드) 문항 추가: "문장 | 정답". 같은 문장이 작업 항목에 있으면 그 항목을 검증 문항으로 옮겨요.
-      let moved = 0, addedGold = 0;
+      let moved = 0, addedGold = 0, fixedGold = 0;
       if (b.addGold) {
         const rows = pairs(b.addGold, 'g');
         const bad = p.type === 'label' ? rows.find(r => !p.labels.includes(r.answer)) : null;
@@ -126,7 +126,24 @@ module.exports = L.handler(async (req, res) => {
         const same = (x, y) => String(x).replace(/\s+/g, ' ').trim() === String(y).replace(/\s+/g, ' ').trim();
         const allAns = (await db.hgetall('ans:' + p.id)) || {};
         for (const r of rows) {
-          if ((p.gold || []).some(g => same(g.text, r.text))) continue;
+          const ex = (p.gold || []).find(g => same(g.text, r.text));
+          if (ex) {
+            if (ex.answer !== r.answer) {
+              p.gold = p.gold.map(g => g === ex ? { ...g, answer: r.answer } : g); fixedGold++;
+              // 이미 답한 사람들을 새 기준 답으로 다시 채점 (이의 신청으로 결정된 건 그대로 둬요)
+              for (const [f, rec] of Object.entries(allAns)) {
+                if (!f.startsWith(ex.id + ':') || !rec || !rec.gold || rec.status === 'flagged' || (rec.appeal && rec.appeal !== 'pending')) continue;
+                const ok = L.grade(p, rec.a, r.answer), was = rec.status === 'accepted';
+                if (ok === was) continue;
+                const uid = f.slice(f.indexOf(':') + 1);
+                await db.hset('ans:' + p.id, { [f]: { ...rec, status: ok ? 'accepted' : 'rejected', reason: ok ? '기준 답이 바뀌어 다시 채점했어요.' : L.GOLD_HIDDEN } });
+                const u = await db.get('user:' + uid);
+                if (u) { u.goldCorrect = Math.max(0, Math.min((u.goldCorrect || 0) + (ok ? 1 : -1), u.goldTotal || 0)); await db.set('user:' + uid, u); }
+                if (ok) await L.credit(uid, p.reward);
+              }
+            }
+            continue;
+          }
           const it = (p.items || []).find(x => same(x.text, r.text));
           if (it) {
             p.items = p.items.filter(x => x.id !== it.id);
@@ -141,7 +158,7 @@ module.exports = L.handler(async (req, res) => {
         }
       }
       await db.set('project:' + p.id, p);
-      return L.send(res, 200, { ok: true, version: p.version, moved, addedGold });
+      return L.send(res, 200, { ok: true, version: p.version, moved, addedGold, fixedGold });
     }
 
     /* 검수할 것 모아 보기 */
@@ -194,12 +211,20 @@ module.exports = L.handler(async (req, res) => {
       const rec = (await W.answersFor(a.pid, a.itemId)).find(x => x.uid === a.uid);
       if (p && rec) {
         const accept = !!b.accept;
+        const g = rec.gold ? (p.gold || []).find(x => x.id === a.itemId) : null;
+        const std = g ? ` 기준 답: ${g.answer}.` : '';
+        const note = String(b.note || '').slice(0, 200);
         await W.setAnswer(a.pid, a.itemId, a.uid, {
           ...rec, uid: undefined, appeal: accept ? 'accepted' : 'denied',
           status: accept ? 'accepted' : 'rejected',
-          reason: accept ? '' : `${rec.reason} (이의 신청 검토: ${String(b.note || '기존 판정 유지').slice(0, 200)})`,
+          reason: accept
+            ? `이의 신청이 받아들여졌어요.${std}${note ? ' ' + note : ''}`
+            : `이의 신청 검토 결과 기존 판정을 유지해요.${std}${note ? ' ' + note : ''}`,
         });
-        if (accept && rec.status !== 'accepted') await L.credit(a.uid, p.reward);
+        if (accept && rec.status !== 'accepted') {
+          await L.credit(a.uid, p.reward);
+          if (rec.gold) { const u = await db.get('user:' + a.uid); if (u) { u.goldCorrect = Math.min((u.goldCorrect || 0) + 1, u.goldTotal || 0); await db.set('user:' + a.uid, u); } }
+        }
       }
       await db.hset('appeals', { [a.id]: { ...a, status: b.accept ? 'accepted' : 'denied', decidedAt: Date.now(), decisionNote: b.note || '' } });
       return L.send(res, 200, { ok: true });
