@@ -172,6 +172,9 @@ async function checkMainnet(address) {
     return 'unchecked';
   } catch { return 'unchecked'; } finally { clearTimeout(t); }
 }
+// 자격 테스트는 보상이 있는 실제 의뢰에만. 체험용(무보상)은 바로 작업해요.
+const needsQualify = p => Number(p && p.reward) > 0 || !!(p && p.requireQualify);
+const GOLD_HIDDEN = '검증 문항이었고, 기준 답과 달랐어요. 기준 답은 이의 신청 결과와 함께 알려 드려요.';
 const walletOk = u => !!(u && u.wallet && (u.wallet.status === 'found' || u.wallet.paid));          // ✅ 배지: 메인넷에서 확인됐거나 실제 지급이 성공한 주소
 const walletReady = u => !!(u && u.wallet && (walletOk(u) || u.wallet.status === 'unchecked')); // 참여 가능: 확인 실패(서버 응답 없음)도 일단 허용, 지급 때 운영자가 확인
 
@@ -272,7 +275,7 @@ function publicProject(p) {
 
 module.exports = {
   db, send, readBody, query, handler, requireUser, isAdmin, isOperator, parseInvite, isInvited,
-  WALLET_RE, looksLikePassphrase, checkMainnet, walletOk, walletReady, priorityPhase, effectiveTier,
+  needsQualify, GOLD_HIDDEN, WALLET_RE, looksLikePassphrase, checkMainnet, walletOk, walletReady, priorityPhase, effectiveTier,
   loadUser, saveUser, accuracy, tierOf, TIER_RANK, TIER_NAME,
   toUnits, fromUnits, credit, balanceOf, UNSURE, grade, norm,
   newId, today, getProject, listProjects, publicProject,
