@@ -11,7 +11,7 @@ async function gate(p, u, auth) {
   if (!p || p.status !== 'active') return '진행 중인 프로젝트가 아니에요.';
   if (!L.isInvited(p, auth)) return '초대받은 분만 참여할 수 있는 프로젝트예요.';
   if (u.paused) return '최근 정확도가 낮아 작업이 잠시 멈췄어요. 자격 테스트를 다시 통과하면 풀려요.';
-  if (!(u.qualified || {})[p.id]) return '자격 테스트를 먼저 통과해 주세요.';
+  if (L.needsQualify(p) && !(u.qualified || {})[p.id]) return '자격 테스트를 먼저 통과해 주세요.';
   const need = L.effectiveTier(p);
   if (L.TIER_RANK[L.tierOf(u)] < L.TIER_RANK[need]) {
     const ph = L.priorityPhase(p);
@@ -55,8 +55,11 @@ module.exports = L.handler(async (req, res) => {
     if (!item) return L.send(res, 200, { empty: true, reason: '지금 이 프로젝트에 남은 작업이 없어요. 수고하셨어요!' });
 
     await L.db().set('issue:' + u.uid + ':' + p.id, { itemId: item.id, ts: Date.now(), gold: isGold }, { ex: 1800 });
+    // 이 문장에 답이 몇 개 모였는지 (검증 문항도 같은 모양으로 보여서 구별되지 않게, 최대 '정원-1')
+    const need = p.redundancy || 3;
+    const got = isGold ? Math.min(need - 1, (await W.answersFor(p.id, item.id)).length % need) : Math.min(need - 1, (state[item.id] || {}).count || 0);
     return L.send(res, 200, {
-      item: { id: item.id, text: item.text },
+      item: { id: item.id, text: item.text }, got, need,
       today: todayCount, dailyCap: p.dailyCap, type: p.type, labels: p.labels || [], unsure: L.UNSURE,
     });
   }
@@ -100,7 +103,7 @@ module.exports = L.handler(async (req, res) => {
       const ok = L.grade(p, answer, g.answer);
       u.goldTotal = (u.goldTotal || 0) + 1;
       if (ok) { u.goldCorrect = (u.goldCorrect || 0) + 1; rec.status = 'accepted'; await L.credit(u.uid, p.reward); }
-      else { rec.status = 'rejected'; rec.reason = `검수 기준 답: ${g.answer}`; }
+      else { rec.status = 'rejected'; rec.reason = L.GOLD_HIDDEN; }
       rec.gold = true;
     }
     await W.setAnswer(p.id, issue.itemId, u.uid, rec);
